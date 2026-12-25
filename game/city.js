@@ -5,7 +5,7 @@
 //   deck  1 = there is a floor at the block's base, 0 = open shaft
 //   lo,h  the solid part of the column, from storey lo up to storey h (none when h is 0)
 // lo above 0 means you can walk under it. h of 6 is a pillar that carries on into the block above.
-import { REGIONS, HALF, K, madeKind } from './regions.js'; import { FINDS, BY_KIND } from './finds.js';
+import { REGIONS, HALF, K, madeKind } from './regions.js'; import { massAt, planAt } from './plans.js'; import { FINDS, BY_KIND } from './finds.js';
 export const N = 8, CELL = 4, UP = 6, SIZE = N * CELL, RISE = UP * CELL, SEED = 20261225;
 
 // ---- numbers from places
@@ -33,7 +33,7 @@ const WIDE = 10, TALL = 6, regions = new Map();
 const isTen = (a, b, c) => Math.hypot(((a + .5) * WIDE - START[0]) * SIZE, ((b + .5) * TALL - START[1]) * RISE, ((c + .5) * WIDE - START[2]) * SIZE) < NEAR;
 function regionOf(a, b, c) {
   const key = a + ',' + b + ',' + c; let r = regions.get(key); if (r) return r; const h = s => hash(a, b, c, 11 + s), half = HALF[mod(a + b + c, 2)];
-  r = { a, b, c, key, X: Math.round((a + .25 + h(0) * .5) * WIDE), Y: Math.round((b + .25 + h(1) * .5) * TALL), Z: Math.round((c + .25 + h(2) * .5) * WIDE), kind_: -1, get kind() { if (this.kind_ < 0) this.kind_ = isTen(a, b, c) ? half[Math.floor(h(3) * half.length)] : madeKind(a, b, c, mixed, isTen); return this.kind_; }, // worked out only when asked for
+  r = { a, b, c, key, X: Math.round((a + .25 + h(0) * .5) * WIDE), Y: Math.round((b + .25 + h(1) * .5) * TALL), Z: Math.round((c + .25 + h(2) * .5) * WIDE), kind_: -1, get kind() { if (this.kind_ < 0) this.kind_ = isTen(a, b, c) ? half[Math.floor(h(3) * half.length)] : madeKind(a, b, c, mixed, isTen, (...q) => REGIONS[kindAt(...q)].plan.plan); return this.kind_; }, // worked out only when asked for
     open: h(4) - .5, high: h(5) - .5, tint: h(6), name: [h(7), h(8), h(9)] };
   if (regions.size > 4000) regions.clear(); regions.set(key, r); return r;
 }
@@ -49,8 +49,11 @@ export const wonderAt = (X, Y, Z) => close(X, Y, Z).find(r => r.X === X && r.Y =
 
 // Every shaft is closed by a floor at least once in this many blocks, so every fall lands. Each 4 x 4 patch of
 // columns has its own rhythm, so the closing floors are scattered plates and never one great ceiling.
-export const LONGEST = 9 * RISE;
+export const LONGEST = 12 * RISE;
 export function closed(gx, gz, Y) { const a = Math.floor(gx / 4), b = Math.floor(gz / 4), every = 4 + Math.floor(hash(a, b, 0, 20) * 6); return mod(Y, every) === Math.floor(hash(a, b, 1, 21) * every); }
+
+// Plans that leave most floors out close them all at once instead, at heights shared by the whole city (see plans.js).
+const closed2 = (p, gx, gz, Y) => p.plan === 'warren' || p.plan === 'stilts' || p.plan === 'rows' ? closed(gx, gz, Y) : false;
 
 // Doorways. Both blocks work out the shared one from the same numbers. Even rows and columns are always
 // joined, and a block that is odd both ways forces two of its own, so each plane is one connected network.
@@ -75,13 +78,16 @@ function pillar(X, Y, Z, s) {
 }
 const inPillar = (p, s, x, z) => { const [a, b] = CORNER[s]; return p && x >= a && x < a + 2 && z >= b && z < b + 2 && (p === 1 || (x - a === p - 2 && z - b === 0)); };
 
+// How a whole block is put together: a made biome has a plan of its own (plans.js), the ten near the start have none.
+const planOf = (X, Y, Z) => { const p = REGIONS[regionAt(X + .5, Y + .3, Z + .5).kind].plan; return p && p.plan !== 'town' && !wonderAt(X, Y, Z) ? p : null; };
 const I = (x, z) => z * N + x, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function makeBlock(X, Y, Z) {
   const deck = new Uint8Array(64), lo = new Uint8Array(64), h = new Uint8Array(64), street = new Uint8Array(64), lock = new Uint8Array(64), kind = new Uint16Array(64), lot = new Float32Array(64);
   const up = hasStair(X, Y, Z) ? stairCorner(X, Y, Z) : -1, down = hasStair(X, Y - 1, Z) ? stairCorner(X, Y - 1, Z) : -1;
   const B = { X, Y, Z, deck, lo, h, street, kind, lot, up, down };
   const wonder = wonderAt(X, Y, Z), near = close(X, Y, Z), beside = !wonder && near.some(r => Math.abs(r.X - X) <= 1 && Math.abs(r.Z - Z) <= 1 && r.Y === Y); B.wonder = wonder; const reg = [];
-  const pil = [0, 1, 2, 3].map(s => (wonder ? 0 : pillar(X, Y, Z, s))), under = [0, 1, 2, 3].map(s => pillar(X, Y - 1, Z, s));
+  const plan = planOf(X, Y, Z), below = planOf(X, Y - 1, Z), gx0 = X * N, gz0 = Z * N;
+  const pil = [0, 1, 2, 3].map(s => (wonder || plan ? 0 : pillar(X, Y, Z, s))), under = [0, 1, 2, 3].map(s => (below ? 0 : pillar(X, Y - 1, Z, s)));
   // lots: groups of columns that belong to one building
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const gx = X * N + x, gz = Z * N + z, row = Math.floor(gz / 2), a = Math.floor((gx + Math.floor(hash(row, Y, 0, 50) * 3)) / (hash(row, Y, 1, 51) < .5 ? 2 : 3)), i = I(x, z);
@@ -91,6 +97,8 @@ export function makeBlock(X, Y, Z) {
   for (let s = 0; s < 4; s++) for (let z = CORNER[s][1]; z < CORNER[s][1] + 2; z++) for (let x = CORNER[s][0]; x < CORNER[s][0] + 2; x++) {
     const i = I(x, z); if (s === up) { lock[i] = 1; deck[i] = 1; } else if (s === down) { lock[i] = 2; } else if (inPillar(pil[s], s, x, z)) { lock[i] = 3; deck[i] = 1; h[i] = UP; } else if (inPillar(under[s], s, x, z)) deck[i] = 1;
   }
+  // what a plan sends up from below needs a top
+  B.plan = plan; if (below) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (!lock[I(x, z)] && massAt(below, gx0 + x, gz0 + z, Y - 1, hash)) deck[I(x, z)] = 1;
   // streets: a middle square, the stairs' landings, and the cheapest way from the middle to each doorway
   const pave = (x, z) => { street[I(x, z)] = 1; deck[I(x, z)] = 1; };
   for (const [x, z] of [[3, 3], [4, 3], [3, 4], [4, 4]]) pave(x, z);
@@ -108,6 +116,10 @@ export function makeBlock(X, Y, Z) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const i = I(x, z), k = kind[i], r = hash(Math.floor(lot[i] * 1e6), Y, 0, 54), gx = X * N + x, gz = Z * N + z; if (lock[i]) continue;
     if (wonder) { deck[i] = 1; street[i] = 1; continue; } // a wide square around the wonder
+    if (plan) { const p = planAt(plan, gx, gz, Y, r, hash), mass = massAt(plan, gx, gz, Y, hash);
+      if (street[i]) { if (hub(i) || landing(i)) continue; if (mass) { lo[i] = 2; h[i] = UP; } else if (hash(Math.floor(lot[i] * 1e6), Y, 1, 56) < p.over[0]) { lo[i] = lot[i] * 57 % 1 < .5 ? p.over[1] : p.over[2]; h[i] = Math.min(5, Math.max(lo[i] + 1, p.rise)); } continue; }
+      if (mass) { deck[i] = 1; h[i] = UP; lock[i] = 3; continue; } if (p.air && !deck[i] && !closed2(plan, gx, gz, Y)) continue;
+      deck[i] = 1; if (p.air) continue; if (p.lift && p.rise > p.lift) { lo[i] = p.lift; h[i] = p.rise; } else h[i] = Math.max(0, Math.min(beside ? 1 : 5, p.rise)); continue; }
     const f = REGIONS[k], g = reg[i], u = Math.min(.999, Math.max(0, r + g.high * .3)); let rise;
     const v = f.form; if (v === K.stacks || v === K.snows) rise = r < .1 ? 0 : 1 + Math.floor(u * u * (v ? 4 : 5)); else if (v === K.cloisters) rise = r < .5 ? 0 : r < .86 ? 1 + Math.floor((r - .5) * 6) : 5; else if (v === K.terraces) rise = Math.round(drift(gx, Y, gz, 5, 1, 55) * 6.4 - 1.4); else if (v === K.dunes) rise = Math.round(drift(gx, Y, gz, 4, 1, 55) * 5 - 1.2); else if (v === K.cisterns) rise = r < .62 ? 0 : r < .9 ? 1 + Math.floor((r - .62) * 7) : 5; else if (v === K.lanterns) rise = r < .12 ? 0 : 1 + Math.floor(u * 3); else if (v === K.archives) rise = r < .42 ? 0 : u < .6 ? 3 : 5; else if (v === K.glowcaps) rise = r < .72 ? 0 : 1 + Math.floor((r - .72) * 7); else rise = r < .45 ? 0 : 2 + Math.floor(u * 3.9);
     if (street[i]) { // some streets run under buildings
@@ -121,7 +133,8 @@ export function makeBlock(X, Y, Z) {
   const top = new Float32Array(64).fill(99), seen = new Uint8Array(64), open = [];
   for (let i = 0; i < 64; i++) if (lock[i] !== 3 && !(lock[i] === 1 || lock[i] === 2) && (!deck[i] || street[i] && !h[i])) { top[i] = 0; seen[i] = 1; open.push(i); }
   while (open.length) { let m = 0; for (let k = 1; k < open.length; k++) if (top[open[k]] < top[open[m]]) m = k; const c = open.splice(m, 1)[0], cx = c % N, cz = c >> 3;
-    for (const [dx, dz] of DIR) { const x = cx + dx, z = cz + dz, i = I(x, z); if (x < 0 || z < 0 || x >= N || z >= N || seen[i] || lock[i]) continue; seen[i] = 1; if (h[i] < top[c]) h[i] = top[c]; top[i] = h[i]; open.push(i); } }
+    for (const [dx, dz] of DIR) { const x = cx + dx, z = cz + dz, i = I(x, z); if (x < 0 || z < 0 || x >= N || z >= N || seen[i] || lock[i] || h[i] === UP) continue; seen[i] = 1; if (h[i] < top[c]) h[i] = top[c]; top[i] = h[i]; open.push(i); } }
+  if (plan) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = I(x, z); if (!seen[i] && !lock[i] && !street[i] && h[i] < UP && !(below && massAt(below, gx0 + x, gz0 + z, Y - 1, hash))) deck[i] = lo[i] = h[i] = 0; } // walled in on every side: a chimney to drop through
   return B;
 }
 
@@ -139,6 +152,7 @@ export function createCity(limit = 3000) {
   return C;
 }
 
+const AIRY = new Set(['towers', 'halls', 'canyon', 'wells', 'bridges', 'steps', 'fields']); // plans with long open drops
 // ---- small solid things: rails, low walls, tanks, trees. Also ladders and lamps. Measured in metres from the block's corner.
 export function details(city, X, Y, Z) {
   const b = city.block(X, Y, Z); if (b.details) return b.details; const boxes = [], ladders = [], lamps = [], plants = [];
@@ -181,12 +195,14 @@ export function details(city, X, Y, Z) {
   for (let i = 0; i < 64; i++) { if (!b.lo[i]) continue; const x = i % N, z = i >> 3, s0 = b.lo[i]; if (held(city, gx0 + x, gz0 + z, Y)) continue;
     for (const [a, e] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { if (city.solid(gx0 + x + a, gy0 + s0, gz0 + z) || city.solid(gx0 + x, gy0 + s0, gz0 + z + e)) continue; const px = x * 4 + 2 + a * 1.78, pz = z * 4 + 2 + e * 1.78; boxes.push({ t: 'post', k: b.kind[i], x0: px - .14, x1: px + .14, z0: pz - .14, z1: pz + .14, y0: 0, y1: s0 * 4, r: b.lot[i] }); } }
   // water, or something hotter, pouring off edges
-  const falls = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = I(x, z), k = b.kind[i]; const pour = REGIONS[k].pour; if (pour < 0 || !b.deck[i] || b.h[i] || b.street[i] && pour === K.works) continue; for (let d = 0; d < 4; d++) { const [dx, dz] = DIR[d], gx = gx0 + x + dx, gz = gz0 + z + dz; if (r(x, z, 74 + d) > (pour === K.works ? .3 : .4) || city.solid(gx, gy0, gz) || city.deck(gx, Y, gz) || city.solid(gx, gy0 - 1, gz)) continue; const g = city.ground(gx, gy0 - 1, gz); if (g === null) continue; falls.push({ x, z, d, deep: Math.min(88, (gy0 - g) * 4), k: pour, own: k }); } }
+  const falls = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = I(x, z), k = b.kind[i]; const pour = REGIONS[k].pour; if (pour < 0 || !b.deck[i] || b.h[i] || b.street[i] && pour === K.works) continue; for (let d = 0; d < 4; d++) { const [dx, dz] = DIR[d], gx = gx0 + x + dx, gz = gz0 + z + dz; if (r(x, z, 74 + d) > (pour === K.works ? .3 : .4) * (b.plan && AIRY.has(b.plan.plan) ? .45 : 1) || city.solid(gx, gy0, gz) || city.deck(gx, Y, gz) || city.solid(gx, gy0 - 1, gz)) continue; const g = city.ground(gx, gy0 - 1, gz); if (g === null || wet(city, gx, gz, Y, Math.floor(g / UP))) continue; falls.push({ x, z, d, deep: Math.min(88, (gy0 - g) * 4), k: pour, own: k }); } }
   // lamps: on walls beside streets, else on posts
-  for (let i = 0; i < 64; i++) { if (!b.street[i]) continue; const x = i % N, z = i >> 3, q = r(x, z, 68); const k = b.kind[i]; if (b.wonder ? (x + z) % 7 || x > 1 && x < 6 && z > 1 && z < 6 : q > REGIONS[k].lamps) continue; let put = false; for (let e = 0; e < 4 && !put; e++) { const d = (e + Math.floor(q * 40)) % 4, [dx, dz] = DIR[d]; if (ladders.some(l => l.x === x && l.z === z && l.d === d)) continue; if (city.solid(gx0 + x + dx, gy0, gz0 + z + dz)) { lamps.push({ x: x * 4 + 2 + dx * 1.62, y: 2.75, z: z * 4 + 2 + dz * 1.62, dx, dz, wall: true, k }); put = true; } } if (!put && (q < (REGIONS[k].odd === 'posts' ? .8 : .12) || b.wonder) && !b.lo[i]) { const ax = q * 50 % 1 < .5 ? .5 : 3.5; lamps.push({ x: x * 4 + ax, y: 3.1, z: z * 4 + .5, dx: 0, dz: 0, wall: false, k }); } }
+  for (let i = 0; i < 64; i++) { if (!b.street[i]) continue; const x = i % N, z = i >> 3, q = r(x, z, 68); const k = b.kind[i]; if (b.wonder ? (x + z) % 7 || x > 1 && x < 6 && z > 1 && z < 6 : q > REGIONS[k].lamps * (b.plan?.plan === 'warren' ? 1.6 : 1)) continue; let put = false; for (let e = 0; e < 4 && !put; e++) { const d = (e + Math.floor(q * 40)) % 4, [dx, dz] = DIR[d]; if (ladders.some(l => l.x === x && l.z === z && l.d === d)) continue; if (city.solid(gx0 + x + dx, gy0, gz0 + z + dz)) { lamps.push({ x: x * 4 + 2 + dx * 1.62, y: 2.75, z: z * 4 + 2 + dz * 1.62, dx, dz, wall: true, k }); put = true; } } if (!put && (q < (REGIONS[k].odd === 'posts' ? .8 : .12) || b.wonder) && !b.lo[i]) { const ax = q * 50 % 1 < .5 ? .5 : 3.5; lamps.push({ x: x * 4 + ax, y: 3.1, z: z * 4 + .5, dx: 0, dz: 0, wall: false, k }); } }
   return (b.details = { boxes, ladders, lamps, plants, falls });
 }
 
+// Would water falling down this column run through a spiral stair?
+function wet(city, gx, gz, Y, end) { const X = Math.floor(gx / N), Z = Math.floor(gz / N), x = gx - X * N, z = gz - Z * N, on = s => s >= 0 && x >= CORNER[s][0] && x < CORNER[s][0] + 2 && z >= CORNER[s][1] && z < CORNER[s][1] + 2; for (let y = Y; y >= end; y--) { const b = city.block(X, y, Z); if (on(b.down) || y < Y && on(b.up)) return true; } return false; }
 // Does this raised column lean on one that reaches the ground, directly or through its neighbours?
 function held(city, gx, gz, Y) { const at = (x, z) => { const X = Math.floor(x / N), Z = Math.floor(z / N), b = city.block(X, Y, Z), i = (z - Z * N) * N + x - X * N; return [b.lo[i], b.h[i]]; }, seen = new Set([gx + ',' + gz]), q = [[gx, gz, ...at(gx, gz)]];
   while (q.length && seen.size < 60) { const [x, z, lo, h] = q.shift(); for (const [a, c] of DIR) { const x1 = x + a, z1 = z + c, k = x1 + ',' + z1; if (seen.has(k)) continue; const [l2, h2] = at(x1, z1); if (Math.min(h, h2) <= Math.max(lo, l2)) continue; if (!l2) return true; seen.add(k); q.push([x1, z1, l2, h2]); } } return false; }

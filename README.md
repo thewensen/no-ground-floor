@@ -6,10 +6,10 @@ An endless 3D city, seen in first person. No ground, no sky and no edge: it buil
 
 **Play:** https://thewensen.github.io/no-ground-floor/ (phone or computer)
 
-![Six giant wonders found far from the start](pictures/new-wonders.jpg)
+![Six regions, each laid out in its own way](pictures/new-layouts.jpg)
 
 - Every spot has a short address. Send it to someone and they stand right where you stood.
-- Ten regions lie around the start. Beyond about 1 km, every region makes up its own look, sounds, jobs and giant wonder.
+- Ten regions lie around the start. Beyond about 1 km, every region makes up its own look, layout, sounds, jobs and giant wonder.
 - Residents have a name, a job and a tune. Look at one to become them, or tap a bird and fly.
 - You carry half a song. Somebody out there has the rest, and the people you hum to know which way.
 - A journal keeps what you find. It is saved in your browser only.
@@ -24,6 +24,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | --- | --- |
 | `city.js` | The rules: blocks, streets, stairs, posts, regions, addresses, place names |
 | `regions.js`, `biomes.js`, `giants.js` | The ten regions near the start, the generator for all others, and their wonders |
+| `plans.js` | How each region is laid out: towers, halls, canyons, wells, hanging streets and more |
 | `mesh.js`, `trim.js`, `worker.js` | Turns a block into triangles with baked light, in the background |
 | `render.js`, `tune.js` | Drawing, and picture quality that follows the device |
 | `body.js`, `main.js` | Movement, controls, menu, saving |

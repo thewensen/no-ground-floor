@@ -14,6 +14,8 @@ export const REGIONS = [
   { id: 'works', text: 'Whatever keeps the city up, it is made here.', word: ['Works', 'Furnaces', 'Boilers', 'Flues'], gap: .43, over: [.35, 2, 3], rail: 0, thick: .7, air: [[.20, .12, .11], [.62, .16, .03], [1.1, .50, .25], .6, [1, .40, .08]], drift: 7, wonder: 'The Mainspring' },
   { id: 'dunes', text: 'Sand from a desert that must be somewhere above.', word: ['Dunes', 'Domes', 'Sands', 'Courtyards'], gap: .55, over: [.25, 1, 2], rail: 1, thick: .9, air: [[.98, .70, .36], [.62, .34, .16], [2.0, 1.35, .75], 0, [1, .6, .25]], drift: 8, wonder: 'The Hourglass' },
 ];
+// How each of the ten is laid out (plans.js). No two are the same.
+[['town'], ['halls', .2, .3], ['steps', .5, .8, .2], ['wells', .6, .4], ['warren'], ['bridges'], ['canyon', .2], ['stilts'], ['towers'], ['fields']].forEach(([plan, a = .5, b = .5, c = .5], i) => (REGIONS[i].plan = { plan, a, b, c }));
 // Neighbouring regions take their kind from different halves, so the next region over is never the same.
 export const HALF = [[0, 3, 5, 6, 9], [1, 2, 4, 7, 8]];
 // How each of the ten is put together, in the same words a made biome uses.
@@ -21,9 +23,10 @@ REGIONS.forEach((r, i) => Object.assign(r, { form: i, stuff: i, pour: i === 3 ||
 // Beyond the ten, every region makes its own. Kinds from 10 up are handed out as regions are met, so the numbers differ from
 // one device to the next, but what a region is made of never does. mixed(a, b, c, n) must be the same number everywhere.
 const kinds = new Map(), firsts = new Map();
-const first = (a, b, c, mixed) => { const key = a + ',' + b + ',' + c; let q = firsts.get(key); if (!q) { if (firsts.size > 3000) firsts.clear(); firsts.set(key, (q = makeBiome(mixed(a, b, c, 0)))); } return q; };
-export function madeKind(a, b, c, mixed, isTen) { const key = a + ',' + b + ',' + c; let k = kinds.get(key); if (k !== undefined) return k; let best = first(a, b, c, mixed);
+const SIX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const first = (a, b, c, mixed, isTen, tenPlan) => { const key = a + ',' + b + ',' + c; let q = firsts.get(key); if (!q) { if (firsts.size > 3000) firsts.clear(); const near = SIX.map(([i, j, l]) => [a + i, b + j, c + l]).filter(v => isTen(...v)).map(v => tenPlan(...v)); for (let t = 0; t < 12; t++) { q = makeBiome(mixed(a, b, c, t * 50)); if (!near.includes(q.plan.plan)) break; } firsts.set(key, q); } return q; };
+export function madeKind(a, b, c, mixed, isTen, tenPlan) { const key = a + ',' + b + ',' + c; let k = kinds.get(key); if (k !== undefined) return k; let best = first(a, b, c, mixed, isTen, tenPlan);
   if ((a + b + c) % 2) { // every other region looks at the six around it and rolls again until it is unlike them all
-    const by = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(([i, j, l]) => [a + i, b + j, c + l]).filter(q => !isTen(...q)).map(q => first(...q, mixed)), score = q => Math.min(9, ...by.map(o => unlike(q, o))); let m = score(best); for (let t = 1; t < 9 && m < 4.2; t++) { const q = makeBiome(mixed(a, b, c, t)), v = score(q); if (v > m) { m = v; best = q; } } }
+    const by = SIX.map(([i, j, l]) => [a + i, b + j, c + l]), made = by.filter(q => !isTen(...q)).map(q => first(...q, mixed, isTen, tenPlan)), taken = new Set([...by.filter(q => isTen(...q)).map(q => tenPlan(...q)), ...made.map(o => o.plan.plan)]), score = q => Math.min(9, ...made.map(o => unlike(q, o))) - (taken.has(q.plan.plan) ? 6 : 0); let m = score(best); for (let t = 1; t < 16 && m < 4.2; t++) { const q = makeBiome(mixed(a, b, c, t)), v = score(q); if (v > m) { m = v; best = q; } } }
   k = REGIONS.length; REGIONS.push(best); kinds.set(key, k); return k; }
 export const K = Object.fromEntries(REGIONS.map((r, i) => [r.id, i]));
