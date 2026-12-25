@@ -12,7 +12,7 @@ An endless 3D city, seen in first person. No ground, no sky and no edge: it buil
 - Ten regions lie around the start. Beyond about 1 km, every region makes up its own look, layout, sounds, jobs and giant wonder.
 - Residents have a name, a job and a tune. Look at one to become them, or tap a bird and fly.
 - What a resident carries is what you can do as them (`game/jobs.js`): free hands climb any wall, a broom leaps, a basket or umbrella floats down, a bucket slides, books point to a wonder you have not seen, and a lantern lights the dark and shows hidden doors.
-- You carry half a song. Somebody out there has the rest, and the people you hum to know which way.
+- You carry half a song. Hum it to anyone, and a sign leads you to the person nearby who has the rest.
 - A journal keeps what you find. It is saved in your browser only.
 
 ## Run it
