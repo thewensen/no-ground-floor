@@ -26,6 +26,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `city.js` | The rules: blocks, streets, stairs, posts, regions, addresses, place names |
 | `regions.js`, `biomes.js`, `giants.js` | The ten regions near the start, the generator for all others, and their wonders |
 | `plans.js` | How each region is laid out: towers, halls, canyons, wells, hanging streets and more |
+| `deep.js` | What changes on the way down: night, hanging houses, lifts back up, odder people |
 | `mesh.js`, `trim.js`, `worker.js` | Turns a block into triangles with baked light, in the background |
 | `render.js`, `tune.js` | Drawing, and picture quality that follows the device |
 | `body.js`, `main.js` | Movement, controls, menu, saving |
@@ -41,6 +42,8 @@ Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `peop
 In a real page, with [Playwright](https://playwright.dev) installed: `node test/play.mjs phone|desk|wide`, and the same for `be.mjs`, `birds.mjs`, `far.mjs`, `songplay.mjs` and `discover.mjs`. Screenshots go to the folder in `SHOTS`.
 
 `node test/jobs.mjs phone|desk|wide` becomes one resident of each kind and uses what they can do.
+
+`node test/deep.mjs phone|desk|wide` goes far down: landing on hanging houses, lifts, the finds that are only there. `node test/depths.mjs` photographs any level.
 
 `node test/empty.mjs` checks that the city never goes missing: at every quality step, when a phone stops a background worker or takes the graphics away, on long falls and jumps far away, and that shapes stay small enough in memory.
 

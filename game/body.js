@@ -1,6 +1,6 @@
 // How you move: walking, jumping, ladders, spiral stairs and falling. No drawing, so tests can play it.
 import { N, CELL, UP, SIZE, RISE, CORNER, details, stairHeights, stairSide } from './city.js';
-import { REGIONS } from './regions.js';
+import { REGIONS } from './regions.js'; import { under } from './deep.js';
 const R = .32, TALL = 1.72, STEP = .56, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const EYE = 1.6, FASTEST = 46;
 export function createBody(city) {
@@ -10,8 +10,10 @@ export function createBody(city) {
   function gather(reach) { // every solid thing close by
     near = []; const { x, y, z } = me, gx0 = me.X * N, gy0 = me.Y * UP, gz0 = me.Z * N, c0 = Math.floor((x - reach) / 4), c1 = Math.floor((x + reach) / 4), d0 = Math.floor((z - reach) / 4), d1 = Math.floor((z + reach) / 4), s0 = Math.floor((y - reach) / 4), s1 = Math.floor((y + TALL + reach) / 4);
     for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) for (let s = s0; s <= s1; s++) { if (city.solid(gx0 + c, gy0 + s, gz0 + d)) near.push({ x0: c * 4, x1: c * 4 + 4, y0: s * 4, y1: s * 4 + 4, z0: d * 4, z1: d * 4 + 4 }); if (((s + 600) % UP) === 0 || ((s + 601) % UP) === 0) { const L = Math.round((s % UP === 0 ? s : s + 1) / UP); if (city.deck(gx0 + c, me.Y + L, gz0 + d)) { const X = Math.floor(c / N), Z = Math.floor(d / N), k = city.block(me.X + X, me.Y + L, me.Z + Z).kind[(d - Z * N) * N + c - X * N]; near.push({ x0: c * 4, x1: c * 4 + 4, y0: L * RISE - REGIONS[k].thick, y1: L * RISE, z0: d * 4, z1: d * 4 + 4 }); } } }
-    for (let i = Math.floor((x - reach) / SIZE); i <= Math.floor((x + reach) / SIZE); i++) for (let k = Math.floor((z - reach) / SIZE); k <= Math.floor((z + reach) / SIZE); k++) for (let j = Math.floor((y - reach) / RISE); j <= Math.floor((y + TALL + reach) / RISE); j++) { const ox = i * SIZE, oy = j * RISE, oz = k * SIZE, D = details(city, me.X + i, me.Y + j, me.Z + k), b = city.block(me.X + i, me.Y + j, me.Z + k);
+    for (let i = Math.floor((x - reach) / SIZE); i <= Math.floor((x + reach) / SIZE); i++) for (let k = Math.floor((z - reach) / SIZE); k <= Math.floor((z + reach) / SIZE); k++) for (let j = Math.floor((y - reach) / RISE); j <= Math.floor((y + TALL + reach) / RISE) + (under(me.Y + 1) > 0 || under(me.Y + 2) > 0 ? 1 : 0); j++) { const ox = i * SIZE, oy = j * RISE, oz = k * SIZE, D = details(city, me.X + i, me.Y + j, me.Z + k), b = city.block(me.X + i, me.Y + j, me.Z + k);
       for (const o of D.boxes) if (o.x0 + ox < x + reach && o.x1 + ox > x - reach && o.z0 + oz < z + reach && o.z1 + oz > z - reach && o.y0 + oy < y + TALL + reach && o.y1 + oy > y - reach) near.push({ x0: o.x0 + ox, x1: o.x1 + ox, y0: o.y0 + oy, y1: o.y1 + oy, z0: o.z0 + oz, z1: o.z1 + oz });
+      if (D.hang.length) for (const o of D.hang) if (o.x0 + ox < x + reach && o.x1 + ox > x - reach && o.z0 + oz < z + reach && o.z1 + oz > z - reach && o.y0 + oy < y + TALL + reach && o.y1 + oy > y - reach) near.push({ x0: o.x0 + ox, x1: o.x1 + ox, y0: o.y0 + oy, y1: o.y1 + oy, z0: o.z0 + oz, z1: o.z1 + oz });
+      if (j > Math.floor((y + TALL + reach) / RISE)) continue;
       if (b.up >= 0) { const a = CORNER[b.up][0] * 4 + 4 + ox, c = CORNER[b.up][1] * 4 + 4 + oz; near.push({ x0: a - .5, x1: a + .5, y0: oy, y1: oy + RISE + 1, z0: c - .5, z1: c + .5 }); } }
   }
   const hit = (x, y, z, h = tall) => { for (const o of near) if (x + R > o.x0 && x - R < o.x1 && z + R > o.z0 && z - R < o.z1 && y + h > o.y0 && y < o.y1 - 1e-6) return o; return null; };

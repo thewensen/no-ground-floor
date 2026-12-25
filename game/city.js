@@ -5,7 +5,7 @@
 //   deck  1 = there is a floor at the block's base, 0 = open shaft
 //   lo,h  the solid part of the column, from storey lo up to storey h (none when h is 0)
 // lo above 0 means you can walk under it. h of 6 is a pillar that carries on into the block above.
-import { REGIONS, HALF, K, madeKind } from './regions.js'; import { massAt, planAt } from './plans.js'; import { FINDS, BY_KIND } from './finds.js';
+import { REGIONS, HALF, K, madeKind } from './regions.js'; import { massAt, planAt } from './plans.js'; import { FINDS, BY_KIND } from './finds.js'; import { hangings, hangBoxes, placeLift, lure, under } from './deep.js';
 export const N = 8, CELL = 4, UP = 6, SIZE = N * CELL, RISE = UP * CELL, SEED = 20261225;
 
 // ---- numbers from places
@@ -136,6 +136,9 @@ export function makeBlock(X, Y, Z) {
   while (open.length) { let m = 0; for (let k = 1; k < open.length; k++) if (top[open[k]] < top[open[m]]) m = k; const c = open.splice(m, 1)[0], cx = c % N, cz = c >> 3;
     for (const [dx, dz] of DIR) { const x = cx + dx, z = cz + dz, i = I(x, z); if (x < 0 || z < 0 || x >= N || z >= N || seen[i] || lock[i] || h[i] === UP) continue; seen[i] = 1; if (h[i] < top[c]) h[i] = top[c]; top[i] = h[i]; open.push(i); } }
   if (plan) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = I(x, z); if (!seen[i] && !lock[i] && !street[i] && h[i] < UP && !(below && massAt(below, gx0 + x, gz0 + z, Y - 1, hash))) deck[i] = lo[i] = h[i] = 0; } // walled in on every side: a chimney to drop through
+  // No traps: a roof you could still be shut in on becomes a chimney to drop through, or an open bit of street.
+  { const stuck = new Uint8Array(64).fill(1), q = []; for (let i = 0; i < 64; i++) if (lock[i] !== 1 && lock[i] !== 2 && (!deck[i] || street[i] && !h[i])) { stuck[i] = 0; q.push(i); } while (q.length) { const c = q.pop(); for (const [dx, dz] of DIR) { const x = c % N + dx, z = (c >> 3) + dz, i = I(x, z); if (x < 0 || z < 0 || x >= N || z >= N || !stuck[i] || lock[i] === 1 || lock[i] === 2 || h[i] === UP || deck[c] && h[c] > h[i]) continue; stuck[i] = 0; q.push(i); } }
+    for (let i = 0; i < 64; i++) if (stuck[i] && lock[i] !== 1 && lock[i] !== 2 && h[i] < UP) { const x = i % N, z = i >> 3; if (street[i]) lo[i] = h[i] = 0; else if (!(below ? massAt(below, gx0 + x, gz0 + z, Y - 1, hash) : [0, 1, 2, 3].some(s => inPillar(under[s], s, x, z)))) deck[i] = lo[i] = h[i] = 0; } }
   return B;
 }
 
@@ -164,6 +167,7 @@ export function details(city, X, Y, Z) {
   for (const [, x, z, d] of tries) { if (ladders.length >= want) break; const u = x + DIR[d][0], w = z + DIR[d][1]; if (u < 0 || w < 0 || u >= N || w >= N) continue; const i = I(x, z), j = I(u, w); if (!b.deck[i] || b.lo[i] || b.lo[j] || stairCell(x, z) >= 0 || stairCell(u, w) >= 0) continue; const lowY = b.h[i], topY = b.h[j]; if (topY <= lowY || topY > 5 || topY - lowY > 4 || lowY > 4 || taken.has(i)) continue; if (b.street[i] && r(x, z, 62) < .3) continue; taken.add(i); ladders.push({ x, z, d, y0: lowY * CELL, y1: topY * CELL }); }
   for (const l of ladders) taken.add((l.z + DIR[l.d][1]) * N + l.x + DIR[l.d][0]);
   b.find = placeFind(city, b, ladders, stairCell, taken);
+  const lift = placeLift(city, b, taken), hung = hangings(city, X, Y, Z), hang = hangBoxes(hung); if (lift) boxes.push({ t: 'lift', x0: lift.x - .72, x1: lift.x + .72, z0: lift.z - .72, z1: lift.z + .72, y0: 2.55, y1: 2.75 });
   const laddered = (x, z, dx, dz, y) => ladders.some(l => { const [a, c] = DIR[l.d]; return l.x + a === x && l.z + c === z && -a === dx && -c === dz && l.y1 === y; });
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const i = I(x, z), k = b.kind[i], rail = REGIONS[k].rail, st = stairCell(x, z); if (st >= 0) continue; const tops = [];
@@ -199,7 +203,7 @@ export function details(city, X, Y, Z) {
   const falls = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = I(x, z), k = b.kind[i]; const pour = REGIONS[k].pour; if (pour < 0 || !b.deck[i] || b.h[i] || b.street[i] && pour === K.works) continue; for (let d = 0; d < 4; d++) { const [dx, dz] = DIR[d], gx = gx0 + x + dx, gz = gz0 + z + dz; if (r(x, z, 74 + d) > (pour === K.works ? .3 : .4) * (b.plan && AIRY.has(b.plan.plan) ? .45 : 1) || city.solid(gx, gy0, gz) || city.deck(gx, Y, gz) || city.solid(gx, gy0 - 1, gz)) continue; const g = city.ground(gx, gy0 - 1, gz); if (g === null || wet(city, gx, gz, Y, Math.floor(g / UP))) continue; falls.push({ x, z, d, deep: Math.min(88, (gy0 - g) * 4), k: pour, own: k }); } }
   // lamps: on walls beside streets, else on posts
   for (let i = 0; i < 64; i++) { if (!b.street[i]) continue; const x = i % N, z = i >> 3, q = r(x, z, 68); const k = b.kind[i]; if (b.wonder ? (x + z) % 7 || x > 1 && x < 6 && z > 1 && z < 6 : q > REGIONS[k].lamps * (b.plan?.plan === 'warren' ? 1.6 : 1)) continue; let put = false; for (let e = 0; e < 4 && !put; e++) { const d = (e + Math.floor(q * 40)) % 4, [dx, dz] = DIR[d]; if (ladders.some(l => l.x === x && l.z === z && l.d === d)) continue; if (city.solid(gx0 + x + dx, gy0, gz0 + z + dz)) { lamps.push({ x: x * 4 + 2 + dx * 1.62, y: 2.75, z: z * 4 + 2 + dz * 1.62, dx, dz, wall: true, k }); put = true; } } if (!put && (q < (REGIONS[k].odd === 'posts' ? .8 : .12) || b.wonder) && !b.lo[i]) { const ax = q * 50 % 1 < .5 ? .5 : 3.5; lamps.push({ x: x * 4 + ax, y: 3.1, z: z * 4 + .5, dx: 0, dz: 0, wall: false, k }); } }
-  return (b.details = { boxes, ladders, lamps, plants, falls });
+  return (b.details = { boxes, ladders, lamps, plants, falls, lift, hung, hang });
 }
 
 // Would water falling down this column run through a spiral stair?
@@ -218,15 +222,18 @@ function dress(Q, o) { const { x, z, q, roof, yard, thing, plant, plants, boxes,
 // ---- small finds: about one block in ten hides something. It goes on a spot you can walk, climb or drop to from the
 // streets, and prefers roofs and corners over the street itself.
 function placeFind(city, b, ladders, stairCell, taken) {
-  const { X, Y, Z } = b; if (b.wonder || hash(X, Y, Z, 100) > .1) return null;
+  const { X, Y, Z } = b, usual = hash(X, Y, Z, 100) <= .1; if (b.wonder || !usual && hash(X, Y, Z, 106) > lure(Y)) return null;
+  // At the foot of a long drop: how many metres are open above a column. Light stands up from there, so it can be seen from high above.
+  const sky = new Map(), open = (i, s) => { const k = i * 8 + s; if (sky.has(k)) return sky.get(k); const gx = X * N + i % N, gz = Z * N + (i >> 3), g = Y * UP + s; let n = 0; for (; n < 18; n++) if (city.solid(gx, g + n, gz) || n && mod(g + n, UP) === 0 && city.deck(gx, (g + n) / UP, gz)) break; sky.set(k, n * 4); return n * 4; };
   const seen = new Set(), q = [], add = (i, s, far, from) => { const k = i * 8 + s; if (!seen.has(k)) { seen.add(k); q.push([i, s, far, from]); } }, stair = i => stairCell(i % N, i >> 3) >= 0;
   for (let i = 0; i < 64; i++) if (b.street[i] && !stair(i)) add(i, 0, 0);
   for (let n = 0; n < q.length; n++) { const [i, s, far] = q[n], x = i % N, z = i >> 3;
     for (const l of ladders) if (l.x === x && l.z === z && l.y0 === s * CELL) add((l.z + DIR[l.d][1]) * N + l.x + DIR[l.d][0], l.y1 / CELL, far + 3, q[n]);
     for (const [dx, dz] of DIR) { const u = x + dx, w = z + dz, j = w * N + u; if (u < 0 || w < 0 || u >= N || w >= N || stair(j) || s < b.h[j] && s >= b.lo[j]) continue; if (b.h[j] && b.h[j] <= s) add(j, b.h[j], far + 1, q[n]); else if (b.deck[j]) add(j, 0, far + 1, q[n]); } }
-  let best = null, m = -1; for (const p of q) { const [i, s, far] = p; if (taken.has(i) || s > 4 || b.street[i] && s === 0) continue; const v = Math.min(far, 6) * .3 + (s > 0 ? 1 : 0) + hash(X * N + i, Y * UP + s, Z, 102) * 1.4; if (v > m) { m = v; best = p; } }
+  let best = null, m = -1; for (const p of q) { const [i, s, far] = p; if (taken.has(i) || s > 4 || b.street[i] && s === 0 || !usual && open(i, s) < 40) continue; const v = Math.min(far, 6) * .3 + (s > 0 ? 1 : 0) + hash(X * N + i, Y * UP + s, Z, 102) * 1.4; if (v > m) { m = v; best = p; } }
   if (!best) return null; const [i, s] = best, list = BY_KIND[hash(X, Y, Z, 103) < .12 ? 10 : b.kind[i] < 10 ? b.kind[i] : REGIONS[b.kind[i]].made % 11]; for (let p = best; p; p = p[3]) taken.add(p[0]); // nothing blocks the way
-  return { i: list[Math.floor(hash(X, Y, Z, 104) * list.length)], x: (i % N) * CELL + 2, y: s * CELL, z: (i >> 3) * CELL + 2, turn: Math.floor(hash(X, Y, Z, 105) * 4), k: b.kind[i], cell: i, s, way: best };
+  const deep = !usual && hash(X, Y, Z, 109) < under(Y) * .6 ? BY_KIND[11] : list, beam = usual ? 0 : open(i, s);
+  return { beam, i: deep[Math.floor(hash(X, Y, Z, 104) ** (deep === list ? 1 : .8) * deep.length)], x: (i % N) * CELL + 2, y: s * CELL, z: (i >> 3) * CELL + 2, turn: Math.floor(hash(X, Y, Z, 105) * 4), k: b.kind[i], cell: i, s, way: best };
 }
 
 // ---- addresses: a place written so it can be sent to someone
