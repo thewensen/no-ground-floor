@@ -30,5 +30,5 @@ export function createCrowd(city, me, view, sound, small, song) {
   C.retune = () => { for (const s of all.values()) s.voice = null; };
   C.carry = f => { const s = C.soul; f(); if (s) { C.soul = s; s.away = null; all.set(s.o.id, s); } }; // go somewhere far as the person you are
   C.forget = () => { if (C.soul) C.soul.away = null; C.soul = null; all.clear(); list = []; askT = 0; };
-  Object.defineProperty(C, 'singer', { get: () => singer }); return C;
+  C.light = light; Object.defineProperty(C, 'singer', { get: () => singer }); return C;
 }

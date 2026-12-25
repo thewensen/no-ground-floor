@@ -32,6 +32,8 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `body.js`, `main.js` | Movement, controls, menu, saving |
 | `people.js`, `figures.js`, `crowd.js` | Who lives where, what they look like, how they react |
 | `folk.js`, `looks.js` | Drawing the residents from real human shapes, and choosing how each one looks |
+| `herd.js`, `wild.js` | Which animals live where, and what each does when you meet, ride or become it |
+| `zoo.js` | Drawing the animals: joints, fur, wet skin, shell and jelly |
 | `song.js`, `sound.js` | The song search, and all sound (made in the browser, no recordings) |
 | `finds.js`, `journal.js` | Small finds and the journal |
 
@@ -44,9 +46,11 @@ In a real page, with [Playwright](https://playwright.dev) installed: `node test/
 
 `node test/jobs.mjs phone|desk|wide` becomes one resident of each kind and uses what they can do.
 
+`node test/wild.mjs phone|desk|wide` meets every kind of animal, does what you can do with it, and becomes each one.
+
 `node test/deep.mjs phone|desk|wide` goes far down: landing on hanging houses, lifts, the finds that are only there. `node test/depths.mjs` photographs any level.
 
 `node test/empty.mjs` checks that the city never goes missing: at every quality step, when a phone stops a background worker or takes the graphics away, on long falls and jumps far away, and that shapes stay small enough in memory.
 
 ## Credits
-Residents are made from [MakeHuman](http://www.makehumancommunity.org) models, clothes, hair and skins (CC0), fitted and packed by the scripts in `tools/people/`. Surface scans from [Poly Haven](https://polyhaven.com) (CC0). Drawn with [three.js](https://threejs.org) 0.180 (MIT). Typefaces: Dela Gothic One and Figtree.
+Residents are made from [MakeHuman](http://www.makehumancommunity.org) models, clothes, hair and skins (CC0), fitted and packed by the scripts in `tools/people/`. The animals are sculpted by `tools/zoo/build.py`. Surface scans from [Poly Haven](https://polyhaven.com) (CC0). Drawn with [three.js](https://threejs.org) 0.180 (MIT). Typefaces: Dela Gothic One and Figtree.
