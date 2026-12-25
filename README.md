@@ -1,3 +1,5 @@
+<img src="icons/192.png" width="96" alt="">
+
 # No Ground Floor
 
 An endless 3D city, seen in first person. No ground, no sky and no edge: it builds itself in every direction as you walk, climb and fall through it.
