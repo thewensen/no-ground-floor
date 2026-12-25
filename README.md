@@ -1,0 +1,40 @@
+# No Ground Floor
+
+An endless 3D city, seen in first person. No ground, no sky and no edge: it builds itself in every direction as you walk, climb and fall through it.
+
+**Play:** https://thewensen.github.io/no-ground-floor/ (phone or computer)
+
+![Six giant wonders found far from the start](pictures/new-wonders.jpg)
+
+- Every spot has a short address. Send it to someone and they stand right where you stood.
+- Ten regions lie around the start. Beyond about 1 km, every region makes up its own look, sounds, jobs and giant wonder.
+- Residents have a name, a job and a tune. Look at one to become them, or tap a bird and fly.
+- You carry half a song. Somebody out there has the rest, and the people you hum to know which way.
+- A journal keeps what you find. It is saved in your browser only.
+
+## Run it
+There is no build step. Serve this folder with any static server, for example `python3 -m http.server`, and open it.
+
+## How it works
+Everything is worked out from whole-number block coordinates and one seed, so every device builds the same city. Changing the seed, the hash salts or their order in `game/city.js` moves every shared address.
+
+| File in `game/` | What it does |
+| --- | --- |
+| `city.js` | The rules: blocks, streets, stairs, posts, regions, addresses, place names |
+| `regions.js`, `biomes.js`, `giants.js` | The ten regions near the start, the generator for all others, and their wonders |
+| `mesh.js`, `trim.js`, `worker.js` | Turns a block into triangles with baked light, in the background |
+| `render.js`, `tune.js` | Drawing, and picture quality that follows the device |
+| `body.js`, `main.js` | Movement, controls, menu, saving |
+| `people.js`, `figures.js`, `crowd.js` | Who lives where, what they look like, how they react |
+| `song.js`, `sound.js` | The song search, and all sound (made in the browser, no recordings) |
+| `finds.js`, `journal.js` | Small finds and the journal |
+
+Region kinds from 10 up are numbered as they are met, so the numbers differ between devices. Ids and addresses use the region's key (`a,b,c`) instead.
+
+## Tests
+Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `people.test.js 200`, `song.test.js 100`, `biomes.test.js 400`, `float.test.js 30 3` (looks for parts that hang in the air with nothing holding them).
+
+In a real page, with [Playwright](https://playwright.dev) installed: `node test/play.mjs phone|desk|wide`, and the same for `be.mjs`, `birds.mjs`, `far.mjs`, `songplay.mjs` and `discover.mjs`. Screenshots go to the folder in `SHOTS`.
+
+## Credits
+Surface scans from [Poly Haven](https://polyhaven.com) (CC0). Drawn with [three.js](https://threejs.org) 0.180 (MIT). Typefaces: Dela Gothic One and Figtree.
