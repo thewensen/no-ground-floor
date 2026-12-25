@@ -45,6 +45,7 @@ export const regionAt = (x, y, z) => nearest(close(x, y, z), x, y, z);
 // How strongly each nearby region is felt at a spot, for light and air. Adds up to 1.
 export function regionsAt(x, y, z) { const L = close(x, y, z).map(r => [r, apart(r, x, y, z)]), m = Math.min(...L.map(q => q[1])), out = L.map(([r, d]) => [r, Math.exp((m - d) * 22)]).filter(q => q[1] > .01), t = out.reduce((s, q) => s + q[1], 0); return out.map(([r, w]) => [r, w / t]); }
 export const wondersBy = (X, Y, Z) => close(X, Y, Z).filter(r => Math.abs(r.X - X) < 4 && Math.abs(r.Y - Y) < 4 && Math.abs(r.Z - Z) < 4);
+export const wondersFrom = (X, Y, Z) => close(X, Y, Z).sort((p, q) => Math.hypot((p.X - X) * SIZE, (p.Y - Y) * RISE, (p.Z - Z) * SIZE) - Math.hypot((q.X - X) * SIZE, (q.Y - Y) * RISE, (q.Z - Z) * SIZE));
 export const wonderAt = (X, Y, Z) => close(X, Y, Z).find(r => r.X === X && r.Y === Y && r.Z === Z) || null;
 
 // Every shaft is closed by a floor at least once in this many blocks, so every fall lands. Each 4 x 4 patch of

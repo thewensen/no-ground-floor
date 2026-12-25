@@ -23,16 +23,20 @@ export function createBody(city) {
     const lo = o[ax + '0'], hi = o[ax + '1'], q = d > 0 ? lo - R - 1e-4 : hi + R + 1e-4; me[ax] = d > 0 ? Math.max(was, Math.min(was + d, q)) : Math.min(was, Math.max(was + d, q)); if (hit(me.x, me.y, me.z)) me[ax] = was; me['v' + ax] = 0;
   }
   const ladder = (fx, fz) => { for (const dy of [0, -1]) { const D = details(city, me.X, me.Y + dy, me.Z); for (const l of D.ladders) { const [a, c] = DIR[l.d], wx = l.x * 4 + 2 + a * 2, wz = l.z * 4 + 2 + c * 2, y0 = l.y0 + dy * RISE, y1 = l.y1 + dy * RISE, away = (wx - me.x) * a + (wz - me.z) * c, side = Math.abs(a ? me.z - wz : me.x - wx); if (away > -.1 && away < .62 && side < .55 && me.y > y0 - .1 && me.y < y1 + .02) return { a, c, y1, push: fx * a + fz * c }; } } return null; };
+  // A wall to climb with bare hands: the one you push into, or the one you already hang on.
+  const wall = (fx, fz) => { const at = (a, c, over) => near.some(o => me.x + a * .14 + R > o.x0 && me.x + a * .14 - R < o.x1 && me.z + c * .14 + R > o.z0 && me.z + c * .14 - R < o.z1 && me.y + tall > o.y0 && o.y1 > me.y + over), ways = [[Math.sign(fx), 0, Math.abs(fx)], [0, Math.sign(fz), Math.abs(fz)]].sort((p, q) => q[2] - p[2]); gather(1.2);
+    for (const [a, c, k] of ways) if (k > (me.hang ? .3 : .6) && at(a, c, me.climb ? .01 : STEP)) { me.hang = [a, c]; return { a, c, push: k, wall: true }; } if (me.hang && me.climb && at(...me.hang, .01)) return { a: me.hang[0], c: me.hang[1], push: fx * me.hang[0] + fz * me.hang[1], wall: true }; me.hang = null; return null; };
   function rebase() { let moved = false; const f = (p, P, s) => { const n = Math.floor(me[p] / s + (p === 'y' ? 1e-3 : 0)); if (n) { me[P] += n; me[p] -= n * s; moved = true; if (p === 'y') me.from -= n * s; } }; f('x', 'X', SIZE); f('y', 'Y', RISE); f('z', 'Z', SIZE); return moved; }
   // One step. wish: direction to move in the world, length 0 to 1. Returns what happened.
-  me.step = (dt, wish, jump, run = 1) => {
-    const ev = { land: 0, step: false, moved: false }; const parts = Math.max(1, Math.ceil(Math.max(Math.abs(me.vy), 8) * dt / .3)), h = dt / parts, reach = 1.2;
-    const speed = 5.4 * run, tx = wish.x * speed, tz = wish.z * speed; const L = !(me.vy < -9) && ladder(wish.x, wish.z), was = me.climb; me.climb = !!L && (L.push > .25 || was || (!me.ground && me.vy < 1)) && !jump;
+  // can: what the resident you are is good at. hold: is the jump button held down?
+  me.step = (dt, wish, jump, run = 1, can = '', hold = false) => {
+    const ev = { land: 0, step: false, moved: false }; const parts = Math.max(1, Math.ceil(Math.max(Math.abs(me.vy), Math.hypot(me.vx, me.vz) * .9, 8) * dt / .3)), h = dt / parts, reach = 1.2;
+    const floats = can === 'float' && hold && !me.ground && !me.climb, speed = 5.4 * (floats ? 1.7 : can === 'slide' && me.ground ? run * 1.75 : run), tx = wish.x * speed, tz = wish.z * speed; const L = !(me.vy < -9) && (ladder(wish.x, wish.z) || can === 'climb' && wall(wish.x, wish.z)), was = me.climb; me.climb = !!L && (L.push > .25 || was || (!me.ground && me.vy < 1)) && !jump;
     const k = 1 - Math.exp(-dt * (me.ground ? 13 : me.climb ? 16 : 2.6)); me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
-    if (me.climb) { if (me.ground && L.push < .25) me.climb = false; else { me.vy = L.push > .2 ? 3.7 : L.push < -.2 && !me.ground ? -3.7 : 0; me.from = me.y; if (L.push < .2) { me.vx *= .2; me.vz *= .2; } } }
-    if (jump && (me.ground || me.coyote > 0 || was)) { me.vy = 6.9; me.ground = false; me.coyote = 0; ev.jump = true; if (was && !me.ground && L) { me.vx = -L.a * 3; me.vz = -L.c * 3; } }
+    if (me.climb) { if (me.ground && L.push < .25) me.climb = false; else { me.vy = L.push > .2 ? (L.wall ? 5.2 : 3.7) : L.push < -.2 && !me.ground ? -3.7 : 0; me.from = me.y; if (L.push < .2) { me.vx *= .2; me.vz *= .2; } } }
+    if (jump && (me.ground || me.coyote > 0 || was)) { me.vy = can === 'leap' && !was ? 17 : 6.9; me.ground = false; me.coyote = 0; ev.jump = true; if (was && !me.ground && L) { me.vx = -L.a * 3; me.vz = -L.c * 3; } }
     for (let p = 0; p < parts; p++) {
-      gather(reach); slide('x', me.vx * h); slide('z', me.vz * h); const g0 = me.ground; if (!me.climb) me.vy = Math.max(-FASTEST, me.vy - 18.5 * h);
+      gather(reach); slide('x', me.vx * h); slide('z', me.vz * h); const g0 = me.ground; if (!me.climb) { me.vy = Math.max(-FASTEST, me.vy - 18.5 * h); if (floats && me.vy < -3.4) { me.vy += (-3.4 - me.vy) * (1 - Math.exp(-h * 9)); me.from = me.y; } }
       const y0 = me.y; let y1 = y0 + me.vy * h, landed = false;
       if (me.vy > 0) { const o = hit(me.x, y1, me.z); if (o) { y1 = Math.max(y0, Math.min(y1, o.y0 - TALL - 1e-4)); me.vy = 0; } }
       else { let floor = -1e9; for (const o of near) if (me.x + R > o.x0 && me.x - R < o.x1 && me.z + R > o.z0 && me.z - R < o.z1 && o.y1 <= y0 + .02 && o.y1 > floor) floor = o.y1; for (const s of stairs(me.x, me.z)) if (s <= y0 + (g0 ? STEP : .12) && s > floor) floor = s; if (y1 <= floor || (g0 && !me.climb && y0 - floor < .5)) { y1 = floor; landed = true; } }

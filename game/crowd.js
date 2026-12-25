@@ -28,6 +28,7 @@ export function createCrowd(city, me, view, sound, small, song) {
   C.tapped = (eye, at, clear) => { let hit = null, m = 48; for (const s of list) { if (!s.o.bird || s === C.soul || s.dist > 45) continue; const d = at(s.x, s.y + .1, s.z); if (d < m && clear(eye, [s.x, s.y + .1, s.z])) { m = d; hit = s; } } return hit; };
   C.leave = s => { s.away = { X: me.X, Y: me.Y, Z: me.Z, x: me.x, y: me.y, z: me.z }; s.w.yaw = s.yaw; C.soul = null; };
   C.retune = () => { for (const s of all.values()) s.voice = null; };
+  C.carry = f => { const s = C.soul; f(); if (s) { C.soul = s; s.away = null; all.set(s.o.id, s); } }; // go somewhere far as the person you are
   C.forget = () => { if (C.soul) C.soul.away = null; C.soul = null; all.clear(); list = []; askT = 0; };
   Object.defineProperty(C, 'singer', { get: () => singer }); return C;
 }
