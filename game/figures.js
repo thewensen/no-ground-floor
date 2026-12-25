@@ -77,7 +77,6 @@ void main(){ vec3 p = position, n = nrm; int L = int(part.x + .5), S = int(part.
   if (L == 6) { float f = smoothstep(-.1, .12, p.z) - smoothstep(.1, -.12, p.z), side = p.x > 0. ? -1. : 1.; p.z += j * w * (.13 * s * side + .09 * abs(s) * f) ; p.z -= j * w * .03; }
   if (L == 1) { vec3 q = p - vec3(0., 1.5, 0.); q = rx(q, body.w); q = ry(q, turn); p = q + vec3(0., 1.5, 0.); n = ry(rx(n, body.w), turn); }
   if (L == 0 || L == 1 || L == 2 || L == 3 || L == 7) { float h = max(0., p.y - .95); if (L == 0) p.z *= 1. + br * smoothstep(1.1, 1.3, p.y) * 3.; p.y += br * .5; p = ry(p, -s * .07 * w * min(1., h * 3.)); p.z += h * .05 * w; }
-  float hd = max(0., body.z - 1.); if (L == 1) p.y += hd * (.15 + .025 * sin(idle * 1.1)); // far down, heads float a little above their owners
   p.y += (abs(c) - .6) * .028 * w - (1. - cos(swing * s)) * .3; p.x += sin(idle * .55) * .012 * (1. - w) * p.y; p.xz *= mix(1., body.y, step(.5, abs(float(L) - 1.)) * .8); p *= body.x; 
 #endif
   vP = p * 1.; vK = 0; n = ry(n, spot.w); p = ry(p, spot.w); vN = n; vec3 q = paint(S); vC = q * q; if (S > 1 && S < 5) vC = mix(vec3(dot(vC, vec3(.35, .5, .15))), vC, .72); vM = S == 7 ? 10 : 32; vS = part.z;
