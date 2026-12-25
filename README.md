@@ -33,6 +33,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `people.js`, `figures.js`, `crowd.js` | Who lives where, what they look like, how they react |
 | `folk.js`, `looks.js` | Drawing the residents from real human shapes, and choosing how each one looks |
 | `herd.js`, `wild.js` | Which animals live where, and what each does when you meet, ride or become it |
+| `game/native.js`, `growths.js` | What a region does to whoever lives there: coats, clothes, what settles on them, and what grows on shells, antlers and collars |
 | `zoo.js` | Drawing the animals: joints, fur, wet skin, shell and jelly |
 | `song.js`, `sound.js` | The song search, and all sound (made in the browser, no recordings) |
 | `finds.js`, `journal.js` | Small finds and the journal |
@@ -45,6 +46,8 @@ Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `peop
 In a real page, with [Playwright](https://playwright.dev) installed: `node test/play.mjs phone|desk|wide`, and the same for `be.mjs`, `birds.mjs`, `far.mjs`, `songplay.mjs` and `discover.mjs`. Screenshots go to the folder in `SHOTS`.
 
 `node test/jobs.mjs phone|desk|wide` becomes one resident of each kind and uses what they can do.
+
+`node test/kin.mjs out.jpg 0-5` (or `m0-5` for made-up regions) photographs residents and animals standing in their own region.
 
 `node test/wild.mjs phone|desk|wide` meets every kind of animal, does what you can do with it, and becomes each one.
 
