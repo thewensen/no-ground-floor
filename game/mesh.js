@@ -224,3 +224,9 @@ export function buildMesh(city, X, Y, Z, lod = 3) {
       if (y > was) { const i0 = core(A), o0 = edge(A), nn = [Math.sin(A) * side, 0, -Math.cos(A)]; add([[i0[0], was, i0[1]], [i0[0], y, i0[1]], [o0[0], y, o0[1]], [o0[0], was, o0[1]]], nn, M.plain, [[0, 0], [0, .3], [4, .3], [4, 0]], [.75, .9, .9, .75]); } was = y; } }
   return { X, Y, Z, n: m.n, verts: m.buf.slice(0, m.n * STRIDE), index: m.n > 65535 ? new Uint32Array(m.idx) : new Uint16Array(m.idx) };
 }
+// Splits a finished block into the three lists the graphics chip wants: where (position and picture place), which way it faces, and how it looks.
+export function pack({ X, Y, Z, n, verts, index }) {
+  const f = new Float32Array(verts), w = new Uint32Array(verts), pos = new Float32Array(n * 5), nm = new Int8Array(n * 4), look = new Uint8Array(n * 8), nw = new Uint32Array(nm.buffer), lw = new Uint32Array(look.buffer);
+  for (let i = 0, a = 0, p = 0; i < n; i++, a += 8, p += 5) { pos[p] = f[a]; pos[p + 1] = f[a + 1]; pos[p + 2] = f[a + 2]; pos[p + 3] = f[a + 4]; pos[p + 4] = f[a + 5]; nw[i] = w[a + 3]; lw[i * 2] = w[a + 6]; lw[i * 2 + 1] = w[a + 7]; }
+  return { X, Y, Z, n, pos, nm, look, index };
+}

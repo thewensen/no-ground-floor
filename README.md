@@ -39,5 +39,7 @@ Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `peop
 
 In a real page, with [Playwright](https://playwright.dev) installed: `node test/play.mjs phone|desk|wide`, and the same for `be.mjs`, `birds.mjs`, `far.mjs`, `songplay.mjs` and `discover.mjs`. Screenshots go to the folder in `SHOTS`.
 
+`node test/empty.mjs` checks that the city never goes missing: at every quality step, when a phone stops a background worker or takes the graphics away, on long falls and jumps far away, and that shapes stay small enough in memory.
+
 ## Credits
 Surface scans from [Poly Haven](https://polyhaven.com) (CC0). Drawn with [three.js](https://threejs.org) 0.180 (MIT). Typefaces: Dela Gothic One and Figtree.
