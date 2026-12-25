@@ -31,6 +31,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `render.js`, `tune.js` | Drawing, and picture quality that follows the device |
 | `body.js`, `main.js` | Movement, controls, menu, saving |
 | `people.js`, `figures.js`, `crowd.js` | Who lives where, what they look like, how they react |
+| `folk.js`, `looks.js` | Drawing the residents from real human shapes, and choosing how each one looks |
 | `song.js`, `sound.js` | The song search, and all sound (made in the browser, no recordings) |
 | `finds.js`, `journal.js` | Small finds and the journal |
 
@@ -48,4 +49,4 @@ In a real page, with [Playwright](https://playwright.dev) installed: `node test/
 `node test/empty.mjs` checks that the city never goes missing: at every quality step, when a phone stops a background worker or takes the graphics away, on long falls and jumps far away, and that shapes stay small enough in memory.
 
 ## Credits
-Surface scans from [Poly Haven](https://polyhaven.com) (CC0). Drawn with [three.js](https://threejs.org) 0.180 (MIT). Typefaces: Dela Gothic One and Figtree.
+Residents are made from [MakeHuman](http://www.makehumancommunity.org) models, clothes, hair and skins (CC0), fitted and packed by the scripts in `tools/people/`. Surface scans from [Poly Haven](https://polyhaven.com) (CC0). Drawn with [three.js](https://threejs.org) 0.180 (MIT). Typefaces: Dela Gothic One and Figtree.
