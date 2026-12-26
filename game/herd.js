@@ -20,6 +20,8 @@ export function herd(city, X, Y, Z) {
   // Bell jellies hang over the drops, where someone may come down.
   const jelly = .24 + dark * .3 + deep * .2, holes = []; if (h(11) < jelly) { for (let i = 0; i < 64; i++) if (!b.deck[i] && !corner(i)) holes.push(i); const many = holes.length ? 1 + Math.floor(h(12) * (1.6 + dark)) : 0; for (let m = 0; m < many; m++) { const e = s => hash(X * 8 + m, Y, Z, 790 + s), i = pick(holes, e(0)), gx = X * N + i % N, gz = Z * N + (i >> 3), y = 5.5 + e(1) * 12, s = Y * UP + Math.floor(y / CELL); if ([-1, 0, 1].some(k => city.solid(gx, s + k, gz)) || out.some(o => o.wild === 'jelly' && Math.hypot(o.spot[0] - (i % N) * 4 - 2, o.spot[2] - (i >> 3) * 4 - 2) < 4)) continue; if (D.boxes.some(o => o.y1 > y - 2.5 && o.y0 < y + 1.2 && o.x1 > (i % N) * 4 + .8 && o.x0 < (i % N) * 4 + 3.2 && o.z1 > (i >> 3) * 4 + .8 && o.z0 < (i >> 3) * 4 + 3.2)) continue;
     out.push({ id: `c${X},${Y},${Z},${n}`, wild: 'jelly', X, Y, Z, n: n++, spot: [(i % N) * CELL + 2, y, (i >> 3) * CELL + 2], at: e(2) * 60, size: .95 + e(3) * .35, look: { seed: e(4), cols: [...own.jelly, [0, 0, 0], [0, 0, 0]] }, first: 'the jelly', ...name('bell jelly') }); } }
+  // Some deer only come out at night. Last, so that everyone else keeps their number.
+  if (cells.length > 7 && !b.wonder && h(13) < .5) { const m = out.length; walker('deer', 6, .9, 14, q => ({ night: true, look: { ...ext, pattern: 3, seed: q(23), cols: [...own.fur[Math.floor(q(22) * 4)], [.14, .10, .10]], eye: [.16, .1, .08], glow: own.lit }, first: 'the deer', ...name('lantern deer') })); if (out.length > m && out.slice(0, m).some(o => o.wild === 'deer')) out.pop(); }
   return (b.herd = out);
 }
 // Where an animal is on its round at a moment, in metres from its block's corner.

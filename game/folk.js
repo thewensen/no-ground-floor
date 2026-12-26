@@ -9,7 +9,7 @@ in vec3 position, nrm; in vec4 part;
 in float src; in vec4 kind, bend; in vec2 uv;
 #endif
 in float who; uniform highp sampler2D tP, tQ; uniform int points, bodies; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 eye;
-out vec3 vN, vC, vR, vP; out vec2 vU; out vec4 vL; flat out int vM, vK; flat out float vS; out float vF; out vec3 vO; flat out vec4 vT, vA;
+out vec3 vN, vC, vR, vP; out vec2 vU; out vec4 vL; flat out int vM, vK; flat out float vS; out float vF; out vec3 vO; flat out vec4 vT, vA; flat out float vQ;
 vec3 rx(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); } vec3 ry(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); } vec3 rz(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
 vec4 at(int i){ return texelFetch(tP, ivec2(i % 2048, i / 2048), 0); } vec4 row(int i){ return texelFetch(tQ, ivec2(i, int(who + .5)), 0); }
 vec3 dec(float f){ vec2 e = vec2(mod(f, 4096.), floor(f / 4096.)) / 2047.5 - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x < 0. ? -1. : 1., n.y < 0. ? -1. : 1.); return normalize(n); }
@@ -23,7 +23,7 @@ void main(){ vec4 spot = row(0), move = row(1), body = row(2), mixd = row(3), lu
   int i = int(src + .5); vec4 a0 = at(A * points + i), a1 = at(B * points + i); p = mix(a0.xyz, a1.xyz, mw); n = normalize(mix(dec(a0.w), dec(a1.w), mw)); L = int(kind.z + .5); S = int(kind.y + .5); b3 = bend.xyz; float beneath = 0.; if (S == 11) { S = 5; beneath = .035; } /* a tee under overalls never shows through them */ if (S == 3 && body.z > 1.5) beneath = .07; /* nor do trousers through a long coat */ fing = kind.w / 255.;
   if (S == 1 && has.x > .5) { float line = crown.y - (has.x > 1.5 && has.x < 2.5 ? .085 : .07); if (p.z > crown.z + round_.y * .55 && p.y > crown.y - .15 && has.x < 5.) { p.z -= .03; } if (p.y > line) { p.xz = (p.xz - vec2(0., crown.z)) * min(1., .93 * round_.x / max(length((p.xz - vec2(0., crown.z)) * vec2(1., round_.x / round_.y)), .001)) + vec2(0., crown.z); p.y = min(p.y, crown.y - .004); } }
 #endif
-  vO = p; vT = row(11); vA = vec4(row(10).xyz, floor(vT.w / 8.)); vT.w = mod(vT.w, 8.);
+  vO = p; vQ = row(12).x; vT = row(11); vA = vec4(row(10).xyz, floor(vT.w / 8.)); vT.w = mod(vT.w, 8.);
   if (L == 4 || L == 5) { float k = L == 4 ? 1. : -1., th = s * k * swing, kn = (.05 + max(0., c * k) * .95) * w, an = clamp((th - kn) * .55, -.5, .35) + max(0., -s * k) * .25 * w; int j = L == 4 ? 6 : 9; vec3 o = J(j + 2); p = rx(p - o, an * b3.z) + o; n = rx(n, an * b3.z); o = J(j + 1); p = rx(p - o, kn * b3.y) + o; n = rx(n, kn * b3.y); o = J(j); p = rz(rx(p - o, -th * b3.x), k * .045 * b3.x) + o; n = rx(n, -th * b3.x); p.x += k * .012 * b3.x; }
   float hold = has.w > 5.5 ? 1.75 : has.w > 3.5 && has.w < 4.5 ? 1.45 : has.w > 1.5 ? .35 : .95;
   if (L == 2 || L == 3 || L == 7) { float k = L == 2 ? -1. : 1., mine = L == 2 ? 0. : carry, sh = s * k * swing * .8 * (1. - mine * .8) + mine * .1 + (1. - w) * (1. - mine) * .03 * sin(idle * .9 + k), el = mix(.12 + .25 * w, hold, mine) + (1. - w) * mine * .05 * sin(idle * 1.3), side = .02 + mine * .04; int j = L == 2 ? 0 : 3;
@@ -59,8 +59,8 @@ export const LOOKS = `else if (m == 33) { int s = int(vS + .5), y = s / 32; s -=
     ao *= mix(.55, 1., smoothstep(0., .45, q.y)); em += c * vec3(1., .94, .88) * (.05 + .13 * max(0., -dot(v, n))) * smoothstep(12., 2., d); } // a little light from your side, so faces never disappear in the shade
   `;
 // What the place they live in has left on them: snow on hats, dust on hems, specks of light in the cloth.
-export const WORN = `if (m == 32 || m == 33) { int s = m == 32 ? 2 : int(vS + .5) % 32, w = int(floor(vT.w)); float k = fract(vT.w) / .9; if (k > .01 && s != 8 && s < 15) { if (s == 0) k *= w == 1 ? .12 : w == 2 ? .35 : w == 3 ? 0. : vO.y < 1. ? .5 : 0.; else if (w == 2) k *= .5; if (w == 3) { float a = ns(vO.xy * 7. + vO.z * 5.), b = ns(vO.zy * 19. + vO.x * 13.); c *= 1. - (s == 0 ? .30 : .72) * fract(vT.w) / .9 * smoothstep(.45, .75, a * .7 + b * .4); /* soot, not embers: people wash */ } else if (k > .01) settle(vec4(vT.rgb, float(w)), k, w == 1 && m == 32 ? n + vec3(0., .15, 0.) : n, w == 2 ? vO * 2.3 : vO, vP.y / 1.7, c, em, rough); } }`;
-const rows = 48, WIDE = 12;
+export const WORN = `if (vQ > 0. && vP.y < vQ) discard; /* someone at a window: the wall hides the rest */ if (m == 32 || m == 33) { int s = m == 32 ? 2 : int(vS + .5) % 32, w = int(floor(vT.w)); float k = fract(vT.w) / .9; if (k > .01 && s != 8 && s < 15) { if (s == 0) k *= w == 1 ? .12 : w == 2 ? .35 : w == 3 ? 0. : vO.y < 1. ? .5 : 0.; else if (w == 2) k *= .5; if (w == 3) { float a = ns(vO.xy * 7. + vO.z * 5.), b = ns(vO.zy * 19. + vO.x * 13.); c *= 1. - (s == 0 ? .30 : .72) * fract(vT.w) / .9 * smoothstep(.45, .75, a * .7 + b * .4); /* soot, not embers: people wash */ } else if (k > .01) settle(vec4(vT.rgb, float(w)), k, w == 1 && m == 32 ? n + vec3(0., .15, 0.) : n, w == 2 ? vO * 2.3 : vO, vP.y / 1.7, c, em, rough); } }`;
+const rows = 48, WIDE = 13;
 export class Folk {
   static async load(view, get, small) {
     const [bin, skin, wear] = await Promise.all(['people.bin', 'skin.webp', 'wear.webp'].map(f => get(f).then(q => q.blob()))), raw = await new Response(bin.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), pic = b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -90,7 +90,7 @@ export class Folk {
   }
   // list: people, nearest first
   draw(list) { for (const o of this.all.values()) o.n = 0; let i = 0, n0 = 0, n1 = 0; const Q = this.Q, now = performance.now() / 1000; for (const p of list) { if (i >= rows) break; const l = p.dist < 5 && n0 < 6 ? (n0++, 0) : p.dist < 13 && n1 < 12 ? (n1++, 1) : 2, f = p.folk, a = i * WIDE * 4, c = p.cols, t = (now + f.seed * 40) % (3.2 + f.seed * 3);
-      Q.set([p.x, p.y, p.z, p.yaw, ...p.move, p.body[0], p.body[1], f.wear === 'coat' ? 2 : f.wear.includes('skirt') ? 1 : 0, p.body[3], f.a, f.b, f.w, f.skin, ...p.lum, f.hat, f.eye[2], t < .13 || (t > .3 && t < .4 && f.seed > .7) ? 1 : 0, p.has[3], ...f.tint, f.shoe[0], ...c[1], f.shoe[1], ...c[2], f.shoe[2], ...c[3], f.eye[0], ...c[4], f.eye[1], ...(f.cover?.[0] || [0, 0, 0]), (f.print || 0) * 8 + (f.cover?.[2] || 0) + (f.cover?.[1] || 0) * .9], a);
+      Q.set([p.x, p.y, p.z, p.yaw, ...p.move, p.body[0], p.body[1], f.wear === 'coat' ? 2 : f.wear.includes('skirt') ? 1 : 0, p.body[3], f.a, f.b, f.w, f.skin, ...p.lum, f.hat, f.eye[2], t < .13 || (t > .3 && t < .4 && f.seed > .7) ? 1 : 0, p.has[3], ...f.tint, f.shoe[0], ...c[1], f.shoe[1], ...c[2], f.shoe[2], ...c[3], f.eye[0], ...c[4], f.eye[1], ...(f.cover?.[0] || [0, 0, 0]), (f.print || 0) * 8 + (f.cover?.[2] || 0) + (f.cover?.[1] || 0) * .9, p.sill || 0, 0, 0, 0], a);
       const put = (k, lod) => { const o = this.all.get(k + lod); if (o && o.n < o.most) o.w.array[o.n++] = i; }, low = Math.min(l, 1); put(f.wear, l); if (f.hair) put(f.hair, l); if (f.beard) put('beard', l); if (f.hat === 2) put('fedora', l); else if (f.hat) put('hat' + f.hat, low); if (f.scarf) put('scarf', low); if (p.has[3] > .5) put('tool' + p.has[3], low); i++; }
     for (const o of this.all.values()) { o.visible = o.n > 0; o.geometry.instanceCount = o.n; if (o.n) o.w.needsUpdate = true; } this.tQ.needsUpdate = true; }
 }

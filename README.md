@@ -13,6 +13,8 @@ An endless 3D city, seen in first person. No ground, no sky and no edge: it buil
 - Residents have a name, a job and a tune. Look at one to become them, or tap a bird and fly.
 - What a resident carries is what you can do as them (`game/jobs.js`): free hands climb any wall, a broom leaps, a basket or umbrella floats down, a bucket slides, books point to a wonder you have not seen, and a lantern lights the dark and shows hidden doors.
 - You carry half a song. Hum it to anyone, and a sign leads you to the person nearby who has the rest.
+- Time passes and the weather changes, the same for everyone in the same place. A day lasts 16 minutes.
+- Hum in the street with nobody in particular in mind, and the neighbours join in, one by one.
 - A journal keeps what you find. It is saved in your browser only.
 
 ## Run it
@@ -35,6 +37,8 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `herd.js`, `wild.js` | Which animals live where, and what each does when you meet, ride or become it |
 | `game/native.js`, `growths.js` | What a region does to whoever lives there: coats, clothes, what settles on them, and what grows on shells, antlers and collars |
 | `zoo.js` | Drawing the animals: joints, fur, wet skin, shell and jelly |
+| `hours.js`, `sky.js` | The clock and the weather of a place, and what they do to the light |
+| `street.js` | Neighbours at their windows, and the street that sings along |
 | `song.js`, `sound.js` | The song search, and all sound (made in the browser, no recordings) |
 | `finds.js`, `journal.js` | Small finds and the journal |
 
@@ -48,6 +52,8 @@ In a real page, with [Playwright](https://playwright.dev) installed: `node test/
 `node test/jobs.mjs phone|desk|wide` becomes one resident of each kind and uses what they can do.
 
 `node test/kin.mjs out.jpg 0-5` (or `m0-5` for made-up regions) photographs residents and animals standing in their own region.
+
+`node test/living.mjs phone|desk|wide` checks the hours, the weather, the windows, night deer and the singing street. `node test/cost.mjs` compares frame times in each weather.
 
 `node test/wild.mjs phone|desk|wide` meets every kind of animal, does what you can do with it, and becomes each one.
 

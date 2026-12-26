@@ -10,7 +10,7 @@ export const CAN = {
   guide: { can: 'Knows the way', touch: 'Follow the sign to a wonder you have not seen.', keys: 'Follow the sign to a wonder you have not seen.' },
 };
 const BY_PROP = ['climb', 'leap', 'float', 'light', 'guide', 'slide', 'float']; // nothing, broom, basket, lantern, books, bucket, umbrella
-export const gift = o => (o && !o.bird ? BY_PROP[o.look.prop] : '');
+export const gift = o => (o && !o.bird ? BY_PROP[o.now ?? o.look.prop] : '');
 // The hidden door of a block, or null: { x, z } on the wall at street level, (dx, dz) pointing into the wall.
 export function secret(city, X, Y, Z) {
   const b = city.block(X, Y, Z); if (b.secret !== undefined) return b.secret; b.secret = null; if (b.wonder || hash(X, Y, Z, 210) > .3) return null;
