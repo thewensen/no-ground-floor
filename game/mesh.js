@@ -239,11 +239,11 @@ export function buildMesh(city, X, Y, Z, lod = 3) {
         add([[i0[0], y, i0[1]], [i1[0], y, i1[1]], [o1[0], y, o1[1]], [o0[0], y, o0[1]]], [0, 1, 0], M.step, uv, null); add([[o0[0], y - .55, o0[1]], [o1[0], y - .55, o1[1]], [i1[0], y - .55, i1[1]], [i0[0], y - .55, i0[1]]], [0, -1, 0], M.plain, uv, [.7, .7, .7, .7]);
         const am = (a0 + a1) / 2, ax = Math.abs(Math.cos(am)) > Math.abs(Math.sin(am)), nn = ax ? [Math.sign(Math.cos(am)) * side, 0, 0] : [0, 0, Math.sign(Math.sin(am))]; add([[o0[0], y - .55, o0[1]], [o0[0], y, o0[1]], [o1[0], y, o1[1]], [o1[0], y - .55, o1[1]]], nn, M.plain, uv, null); }
       if (y > was) { const i0 = core(A), o0 = edge(A), nn = [Math.sin(A) * side, 0, -Math.cos(A)]; add([[i0[0], was, i0[1]], [i0[0], y, i0[1]], [o0[0], y, o0[1]], [o0[0], was, o0[1]]], nn, M.plain, [[0, 0], [0, .3], [4, .3], [4, 0]], [.75, .9, .9, .75]); } was = y; } }
-  return { X, Y, Z, n: m.n, tall: D.hang.length > 0, beam: b.find?.beam ? { x: b.find.x, y: b.find.y, z: b.find.z, high: b.find.beam, c: un > .5 ? [150, 225, 255] : dk > .4 ? [255, 140, 225] : [255, 214, 130] } : null, verts: m.buf.slice(0, m.n * STRIDE), index: m.n > 65535 ? new Uint32Array(m.idx) : new Uint16Array(m.idx) };
+  return { X, Y, Z, n: m.n, tall: D.hang.length > 0, lamps: D.lamps.flatMap(l => [l.x, l.y, l.z]), beam: b.find?.beam ? { x: b.find.x, y: b.find.y, z: b.find.z, high: b.find.beam, c: un > .5 ? [150, 225, 255] : dk > .4 ? [255, 140, 225] : [255, 214, 130] } : null, verts: m.buf.slice(0, m.n * STRIDE), index: m.n > 65535 ? new Uint32Array(m.idx) : new Uint16Array(m.idx) };
 }
 // Splits a finished block into the three lists the graphics chip wants: where (position and picture place), which way it faces, and how it looks.
-export function pack({ X, Y, Z, n, tall, beam, verts, index }) {
+export function pack({ X, Y, Z, n, tall, lamps, beam, verts, index }) {
   const f = new Float32Array(verts), w = new Uint32Array(verts), pos = new Float32Array(n * 5), nm = new Int8Array(n * 4), look = new Uint8Array(n * 8), nw = new Uint32Array(nm.buffer), lw = new Uint32Array(look.buffer);
   for (let i = 0, a = 0, p = 0; i < n; i++, a += 8, p += 5) { pos[p] = f[a]; pos[p + 1] = f[a + 1]; pos[p + 2] = f[a + 2]; pos[p + 3] = f[a + 4]; pos[p + 4] = f[a + 5]; nw[i] = w[a + 3]; lw[i * 2] = w[a + 6]; lw[i * 2 + 1] = w[a + 7]; }
-  return { X, Y, Z, n, tall, beam, pos, nm, look, index };
+  return { X, Y, Z, n, tall, lamps, beam, pos, nm, look, index };
 }
