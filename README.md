@@ -12,6 +12,7 @@ An endless 3D city, seen in first person. No ground, no sky and no edge: it buil
 - Ten regions lie around the start. Beyond about 1 km, every region makes up its own look, layout, sounds, jobs and giant wonder.
 - Residents have a name, a job and a tune. Look at one to become them, or tap a bird and fly.
 - What a resident carries is what you can do as them (`game/jobs.js`): free hands climb any wall, a broom leaps, a basket or umbrella floats down, a bucket slides, books point to a wonder you have not seen, and a lantern lights the dark and shows hidden doors.
+- About half the blocks have a house you can walk into: flats, workshops, libraries, gardens, tea rooms and stairwells, matched to their region and to whoever lives there. Look for a door with a small lamp above it. Some finds are only indoors, and back doors and balconies lead on.
 - You carry half a song. Hum it to anyone, and a sign leads you to the person nearby who has the rest.
 - Time passes and the weather changes, the same for everyone in the same place. A day lasts 16 minutes.
 - Hum in the street with nobody in particular in mind, and the neighbours join in, one by one.
@@ -40,6 +41,8 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `gait.js`, `paws.js` | How people walk, turn, stand and gesture, and how cats, dogs and deer place their feet at a walk, trot or gallop |
 | `zoo.js` | Drawing the animals: joints, fur, wet skin, shell and jelly |
 | `hours.js`, `sky.js` | The clock and the weather of a place, and what they do to the light |
+| `indoors.js` | Which house has a door that opens, how its rooms and stairs lie, what stands in them and what you bump into |
+| `rooms.js`, `kit.js` | Draws a room: walls with real openings, furniture, and light baked in by a background worker |
 | `street.js` | Neighbours at their windows, and the street that sings along |
 | `song.js`, `sound.js` | The song search, and all sound (made in the browser, no recordings) |
 | `finds.js`, `journal.js` | Small finds and the journal |
@@ -47,7 +50,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 Region kinds from 10 up are numbered as they are met, so the numbers differ between devices. Ids and addresses use the region's key (`a,b,c`) instead.
 
 ## Tests
-Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `people.test.js 200`, `song.test.js 100`, `biomes.test.js 400`, `roofs.test.js` (landing on and walking over sloping roofs), `float.test.js 30 3` (looks for parts that hang in the air with nothing holding them).
+Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `people.test.js 200`, `song.test.js 100`, `biomes.test.js 400`, `roofs.test.js` (landing on and walking over sloping roofs), `rooms.test.js 300` (walks into rooms, up the stairs and out of every other door), `float.test.js 30 3` (looks for parts that hang in the air with nothing holding them).
 
 In a real page, with [Playwright](https://playwright.dev) installed: `node test/play.mjs phone|desk|wide`, and the same for `be.mjs`, `birds.mjs`, `far.mjs`, `songplay.mjs` and `discover.mjs`. Screenshots go to the folder in `SHOTS`.
 
@@ -55,7 +58,7 @@ In a real page, with [Playwright](https://playwright.dev) installed: `node test/
 
 `node test/kin.mjs out.jpg 0-5` (or `m0-5` for made-up regions) photographs residents and animals standing in their own region.
 
-`node test/living.mjs phone|desk|wide` checks the hours, the weather, the windows, night deer and the singing street. `node test/cost.mjs` compares frame times in each weather.
+`node test/living.mjs phone|desk|wide` checks the hours, the weather, the windows, night deer and the singing street. `node test/indoors.mjs outdir phone|wide` plays a visit indoors, and `test/homes.mjs` photographs any room. `node test/cost.mjs` compares frame times in each weather.
 
 `node test/gait.test.js` checks that feet stay where they are put and nothing jerks; `node test/motion.mjs out walk` films someone moving (also `stop`, `turn`, `wave`, `quad:deer:9`).
 

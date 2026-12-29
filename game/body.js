@@ -1,6 +1,6 @@
 // How you move: walking, jumping, ladders, spiral stairs and falling. No drawing, so tests can play it.
 import { N, CELL, UP, SIZE, RISE, CORNER, details, stairHeights, stairSide } from './city.js';
-import { rise, extras } from './shapes.js'; import { REGIONS } from './regions.js'; import { under } from './deep.js';
+import { rise, extras } from './shapes.js'; import { REGIONS } from './regions.js'; import { under } from './deep.js'; import { roomOf, hollow, furnish, footing } from './indoors.js';
 const R = .32, TALL = 1.72, STEP = .56, DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const EYE = 1.6, FASTEST = 46;
 export function createBody(city) {
@@ -11,14 +11,20 @@ export function createBody(city) {
   const tiles = (x, y, z) => { const s = Math.floor((y + .05) / CELL), gx = me.X * N + Math.floor(x / CELL), gz = me.Z * N + Math.floor(z / CELL), g = me.Y * UP + s; if (!city.solid(gx, g - 1, gz) || city.solid(gx, g, gz)) return -1e9; const r = rise(city, gx, g, gz, x - Math.floor(x / CELL) * CELL, z - Math.floor(z / CELL) * CELL); return r > .001 ? s * CELL + r : -1e9; };
   function gather(reach) { // every solid thing close by
     near = []; const { x, y, z } = me, gx0 = me.X * N, gy0 = me.Y * UP, gz0 = me.Z * N, c0 = Math.floor((x - reach) / 4), c1 = Math.floor((x + reach) / 4), d0 = Math.floor((z - reach) / 4), d1 = Math.floor((z + reach) / 4), s0 = Math.floor((y - reach) / 4), s1 = Math.floor((y + TALL + reach) / 4);
-    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) for (let s = s0; s <= s1; s++) { if (city.solid(gx0 + c, gy0 + s, gz0 + d)) near.push({ x0: c * 4, x1: c * 4 + 4, y0: s * 4, y1: s * 4 + 4, z0: d * 4, z1: d * 4 + 4 }); if (((s + 600) % UP) === 0 || ((s + 601) % UP) === 0) { const L = Math.round((s % UP === 0 ? s : s + 1) / UP); if (city.deck(gx0 + c, me.Y + L, gz0 + d)) { const X = Math.floor(c / N), Z = Math.floor(d / N), k = city.block(me.X + X, me.Y + L, me.Z + Z).kind[(d - Z * N) * N + c - X * N]; near.push({ x0: c * 4, x1: c * 4 + 4, y0: L * RISE - REGIONS[k].thick, y1: L * RISE, z0: d * 4, z1: d * 4 + 4 }); } } }
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) for (let s = s0; s <= s1; s++) { if (city.solid(gx0 + c, gy0 + s, gz0 + d) && !hollow(city, gx0 + c, gy0 + s, gz0 + d)) near.push({ x0: c * 4, x1: c * 4 + 4, y0: s * 4, y1: s * 4 + 4, z0: d * 4, z1: d * 4 + 4 }); if (((s + 600) % UP) === 0 || ((s + 601) % UP) === 0) { const L = Math.round((s % UP === 0 ? s : s + 1) / UP); if (city.deck(gx0 + c, me.Y + L, gz0 + d)) { const X = Math.floor(c / N), Z = Math.floor(d / N), k = city.block(me.X + X, me.Y + L, me.Z + Z).kind[(d - Z * N) * N + c - X * N]; near.push({ x0: c * 4, x1: c * 4 + 4, y0: L * RISE - REGIONS[k].thick, y1: L * RISE, z0: d * 4, z1: d * 4 + 4 }); } } }
     for (let i = Math.floor((x - reach) / SIZE); i <= Math.floor((x + reach) / SIZE); i++) for (let k = Math.floor((z - reach) / SIZE); k <= Math.floor((z + reach) / SIZE); k++) for (let j = Math.floor((y - reach) / RISE); j <= Math.floor((y + TALL + reach) / RISE) + (under(me.Y + 1) > 0 || under(me.Y + 2) > 0 ? 1 : 0); j++) { const ox = i * SIZE, oy = j * RISE, oz = k * SIZE, D = details(city, me.X + i, me.Y + j, me.Z + k), b = city.block(me.X + i, me.Y + j, me.Z + k);
       for (const o of D.boxes) if (o.x0 + ox < x + reach && o.x1 + ox > x - reach && o.z0 + oz < z + reach && o.z1 + oz > z - reach && o.y0 + oy < y + TALL + reach && o.y1 + oy > y - reach) near.push({ x0: o.x0 + ox, x1: o.x1 + ox, y0: o.y0 + oy, y1: o.y1 + oy, z0: o.z0 + oz, z1: o.z1 + oz });
       for (const o of extras(city, me.X + i, me.Y + j, me.Z + k).boxes) if (o.x0 + ox < x + reach && o.x1 + ox > x - reach && o.z0 + oz < z + reach && o.z1 + oz > z - reach && o.y0 + oy < y + TALL + reach && o.y1 + oy > y - reach) near.push({ x0: o.x0 + ox, x1: o.x1 + ox, y0: o.y0 + oy, y1: o.y1 + oy, z0: o.z0 + oz, z1: o.z1 + oz });
       if (D.hang.length) for (const o of D.hang) if (o.x0 + ox < x + reach && o.x1 + ox > x - reach && o.z0 + oz < z + reach && o.z1 + oz > z - reach && o.y0 + oy < y + TALL + reach && o.y1 + oy > y - reach) near.push({ x0: o.x0 + ox, x1: o.x1 + ox, y0: o.y0 + oy, y1: o.y1 + oy, z0: o.z0 + oz, z1: o.z1 + oz });
       if (j > Math.floor((y + TALL + reach) / RISE)) continue;
       if (b.up >= 0) { const a = CORNER[b.up][0] * 4 + 4 + ox, c = CORNER[b.up][1] * 4 + 4 + oz; near.push({ x0: a - .5, x1: a + .5, y0: oy, y1: oy + RISE + 1, z0: c - .5, z1: c + .5 }); } }
+    rooms(reach);
   }
+  // the inside of a house you can walk into, and the balcony behind it, which may hang over the next block
+  function rooms(reach) { const { x, y, z } = me, far = reach + 1.4; for (let i = Math.floor((x - far) / SIZE); i <= Math.floor((x + far) / SIZE); i++) for (let k = Math.floor((z - far) / SIZE); k <= Math.floor((z + far) / SIZE); k++) for (let j = Math.floor((y - reach) / RISE); j <= Math.floor((y + TALL + reach) / RISE); j++) { const R = roomOf(city, me.X + i, me.Y + j, me.Z + k); if (!R) continue; const ox = i * SIZE, oy = j * RISE, oz = k * SIZE, q = R.box; if (x + far < q[0] + ox || x - far > q[3] + ox || z + far < q[2] + oz || z - far > q[5] + oz || y - reach > q[4] + oy) continue; if (x > q[0] + ox - 6 && x < q[3] + ox + 6 && z > q[2] + oz - 6 && z < q[5] + oz + 6) furnish(R);
+    for (const o of R.boxes) if (o.x0 + ox < x + reach && o.x1 + ox > x - reach && o.z0 + oz < z + reach && o.z1 + oz > z - reach && o.y0 + oy < y + TALL + reach && o.y1 + oy > y - reach) near.push({ x0: o.x0 + ox, x1: o.x1 + ox, y0: o.y0 + oy, y1: o.y1 + oy, z0: o.z0 + oz, z1: o.z1 + oz }); } }
+  // The room you are in, or null.
+  me.room = () => hollow(city, me.X * N + Math.floor(me.x / CELL), me.Y * UP + Math.floor((me.y + .3) / CELL), me.Z * N + Math.floor(me.z / CELL));
   const hit = (x, y, z, h = tall) => { for (const o of near) if (x + R > o.x0 && x - R < o.x1 && z + R > o.z0 && z - R < o.z1 && y + h > o.y0 && y < o.y1 - 1e-6) return o; return null; };
   const stairBlock = (x, y, z) => stairs(x, z).some(h => h > y + STEP && h - .5 < y + tall && h > .05 - RISE);
   function slide(ax, d) { // one axis at a time, stepping up small things
@@ -58,7 +64,8 @@ export function createBody(city) {
   // Back on two legs: find the nearest spot with room to stand up in.
   me.fit = () => { gather(3); for (const r of [0, .35, .7]) for (const dy of [0, -.4, -.8, -1.2, -1.6, .4, .8]) for (const [a, c] of r ? [...DIR, [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]] : [[0, 0]]) if (!hit(me.x + a * r, me.y + dy, me.z + c * r) && !stairBlock(me.x + a * r, me.y + dy, me.z + c * r)) { me.x += a * r; me.y += dy; me.z += c * r; me.from = me.y; me.vy = Math.min(0, me.vy); rebase(); return true; } me.stand(me.X, me.Y, me.Z, Math.max(0, Math.min(7, Math.floor(me.x / 4))), Math.max(0, Math.min(7, Math.floor(me.z / 4))), Math.max(0, Math.min(5, Math.floor(me.y / 4)))); return false; };
   // Stand somewhere: a column of a block, on the first floor at or under storey s.
-  me.stand = (X, Y, Z, cx, cz, s = 0) => { if (city.block(X, Y, Z).wonder && cx > 2 && cx < 5 && cz > 2 && cz < 5) cz = 1; // never inside a wonder
+  me.stand = (X, Y, Z, cx, cz, s = 0) => { { const q = footing(city, X, Y, Z, cx, cz, s); if (q) { Object.assign(me, { X, Y, Z, ...q, vx: 0, vy: 0, vz: 0, ground: true, climb: false, from: q.y }); return; } }
+    if (city.block(X, Y, Z).wonder && cx > 2 && cx < 5 && cz > 2 && cz < 5) cz = 1; // never inside a wonder
     let g = city.ground(X * N + cx, Y * UP + s, Z * N + cz); Object.assign(me, { X, Y, Z, x: cx * 4 + 2, y: (g - Y * UP) * 4, z: cz * 4 + 2, vx: 0, vy: 0, vz: 0, ground: true, climb: false }); const b = city.block(X, Y, Z); if (s === 0 && b.lo[cz * N + cx] === 0 && b.h[cz * N + cx]) me.y = b.h[cz * N + cx] * 4; { const t = tiles(me.x, me.y, me.z); if (t > me.y) me.y = t; } me.from = me.y; rebase(); };
   return me;
 }
