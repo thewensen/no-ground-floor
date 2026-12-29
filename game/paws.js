@@ -1,0 +1,23 @@
+// How cats, dogs and deer place their feet: a walk, a trot or a gallop by how fast they go, and feet that stay where they are put. No drawing in this file.
+// The order of the feet everywhere: front at x above 0, front below 0, back above, back below.
+const fr = v => v - Math.floor(v), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = (dt, k) => 1 - Math.exp(-dt * k), soft = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, S = Math.sin, C = Math.cos;
+// h: leg length, feet: where each stands under the body, in the measure of its own shape. scale: how much larger it is drawn.
+export const BODY = { cat: { h: .20, scale: 1.12, feet: [[.032, .118], [-.032, .118], [.036, -.140], [-.036, -.140]] }, dog: { h: .43, scale: 1, feet: [[.076, .215], [-.076, .215], [.074, -.275], [-.074, -.275]] }, deer: { h: .88, scale: 1, feet: [[.10, .345], [-.10, .345], [.105, -.462], [-.105, -.462]] } };
+const WALK = [.25, .75, 0, .5], TROT = [.5, 1, 0, .5], RUN = [.50, .62, 0, .12]; // when in the beat each foot comes down
+export const newPaws = () => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, v: 0, om: 0, ph: 0, on: false, still: 9, feet: null, air: 0, up: 0, drop: 0, vdrop: 0, lean: 0, trot: 0, run: 0, wo: 0, f: 1, u: 1 });
+// x, z: where the body is in metres, vy: how fast it rises. air: true while nothing is under it.
+export function paw(g, dt, kind, size, x, z, yaw, { air = false, vy = 0 } = {}) {
+  const B = BODY[kind], u = (g.u = B.scale * size), h = B.h * u, at = i => { const [a, b] = B.feet[i]; return [x + (a * C(yaw) + b * S(yaw)) * u, z + (-a * S(yaw) + b * C(yaw)) * u]; };
+  if (!g.feet || Math.hypot(x - g.x, z - g.z) > 1 + dt * 32) { g.feet = B.feet.map((_, i) => { const [a, b] = at(i); return { x: a, z: b, s: -1, T: .3, x0: a, z0: b, y: 0, held: false, idle: true }; }); g.x = x; g.z = z; g.yaw = yaw; g.vx = g.vz = g.v = g.om = 0; g.on = false; }
+  if (dt <= 0) return; const q = ease(dt, 16); g.vx += ((x - g.x) / dt - g.vx) * q; g.vz += ((z - g.z) / dt - g.vz) * q; g.om += (wrap(yaw - g.yaw) / dt - g.om) * q; g.x = x; g.z = z; g.yaw = yaw; const v = (g.v = Math.hypot(g.vx, g.vz)), n = v / Math.sqrt(9.8 * h);
+  g.trot += (soft(.72, .95, n) - g.trot) * ease(dt, 5); g.run += (soft(1.45, 1.8, n) - g.run) * ease(dt, 5); const L = 1.9 * Math.max(.18, n) ** .6 * h, f = clamp(v / L, .7, 4.6), duty = .68 - .22 * g.trot - .15 * g.run; g.f = f; g.duty = duty;
+  if (air) { g.feet.forEach((e, i) => { [e.x, e.z] = at(i); e.s = -1; e.y = 0; e.held = false; }); g.up = vy; g.fell = true; } else if (g.fell) { g.fell = false; g.vdrop = clamp(g.up * .16, -2.4, -.4) * Math.sqrt(h); g.up = 0; }
+  g.air += ((air ? 1 : 0) - g.air) * ease(dt, air ? 9 : 16); g.vdrop += (-g.drop * 190 - g.vdrop * 19) * Math.min(dt, .04); g.drop = clamp(g.drop + g.vdrop * Math.min(dt, .04), -.45 * h, .06 * h); g.lean += (clamp(g.om * v * -.035, -.32, .32) - g.lean) * ease(dt, 6);
+  const go = v > .1; if (go && !g.on) { g.on = true; g.ph = duty - .02; g.feet.forEach(e => (e.held = false)); } if (v < .05) g.on = false; if (g.on) g.ph += dt * f; g.still = g.on ? 0 : g.still + dt; g.wo += ((g.on ? 1 : 0) - g.wo) * ease(dt, 8); if (air) return;
+  let up = g.feet.filter(e => e.s >= 0).length;
+  g.feet.forEach((e, i) => { const off = WALK[i] + (TROT[i] - WALK[i]) * g.trot + (RUN[i] - TROT[i]) * g.run, p = fr(g.ph - off + 2), [hx, hz] = at(i); if (p < duty) e.held = false; const lift = (T, idle) => { e.s = 0; e.T = T; e.x0 = e.x; e.z0 = e.z; e.idle = idle; e.held = true; up++; };
+    if (e.s < 0) { if (g.on) { if (p >= duty && !e.held) lift(clamp((1 - duty) / f, .09, .42), false); } else if (up < 1 + (Math.abs(g.om) > 1) && Math.hypot(hx - e.x, hz - e.z) > (g.still > .8 ? .1 : .2) * h) lift(.24 + .05 * h, true); }
+    if (e.s >= 0) { e.s = Math.min(1, e.s + dt / e.T); const left = (1 - e.s) * e.T, t = left + (g.on ? .5 * duty / f : 0), a = clamp(g.om * t, -.8, .8), ox = hx - x, oz = hz - z, tx = x + g.vx * t + ox * C(a) + oz * S(a), tz = z + g.vz * t - ox * S(a) + oz * C(a), k = e.s * e.s * (3 - 2 * e.s) * .8 + e.s * .2; e.x = e.x0 + (tx - e.x0) * k; e.z = e.z0 + (tz - e.z0) * k; e.y = S(Math.PI * e.s ** .8) * h * (e.idle ? .12 : .15 + .05 * g.trot + .10 * g.run); if (e.s >= 1) { e.s = -1; e.y = 0; } } });
+}
+// Each foot seen from the body, in the measure of its shape: [x, height above where it stands, z, how far through the air 0..1 or -1].
+export const seen = g => g.feet.map(e => { const dx = (e.x - g.x) / g.u, dz = (e.z - g.z) / g.u; return [dx * C(g.yaw) - dz * S(g.yaw), e.y / g.u, dx * S(g.yaw) + dz * C(g.yaw), e.s]; });

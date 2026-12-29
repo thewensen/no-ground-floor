@@ -1,5 +1,5 @@
 // Which animals live in a block, worked out from its coordinates like everything else, and how they find their way. No drawing in this file.
-import { N, CELL, UP, SIZE, RISE, CORNER, hash, details } from './city.js'; import { K } from './regions.js'; import { walkable, way, along } from './people.js'; import { dusk, under } from './deep.js'; import { native, called } from './native.js';
+import { eased } from './gait.js'; import { N, CELL, UP, SIZE, RISE, CORNER, hash, details } from './city.js'; import { K } from './regions.js'; import { walkable, way, along } from './people.js'; import { dusk, under } from './deep.js'; import { native, called } from './native.js';
 const c3 = s => s.split(' ').map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
 const EYES = ['aab446', 'c89632', 'd2b43c', '6eaac8', '96b450', '78b478'].map(h => c3(h)[0]), BROWN = ['5a3822', '8c6432', '4a2e1e', '7896aa'].map(h => c3(h)[0]);
 const pick = (l, r) => l[Math.floor(r * l.length)], GREEN = new Set([K.gardens, K.snows, K.glow, K.library].filter(k => k !== undefined));
@@ -28,7 +28,7 @@ export function herd(city, X, Y, Z) {
 export function roam(o, now, out = {}) {
   if (o.ring) { const { c, R, dir, w } = o.ring, a = ((now + o.at) * w / R % 6.283185307) * dir; out.x = c[0] + Math.cos(a) * R; out.z = c[2] + Math.sin(a) * R; out.y = c[1] + Math.sin(a * 2) * .5; out.yaw = Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir); out.roll = dir * .22; out.walk = 1; return out; }
   if (o.spot) { const t = now + o.at; out.x = o.spot[0] + Math.sin(t * .21) * .35; out.y = o.spot[1] + Math.sin(t * .33) * .6; out.z = o.spot[2] + Math.cos(t * .17) * .35; out.yaw = t * .07; out.walk = 0; return out; }
-  const t = (((now + o.at) % o.T) + o.T) % o.T; let L = o.legs[0]; for (const l of o.legs) if (t >= l.t0) L = l; const d = Math.min(L.L, (t - L.t0) * o.pace), a = along(L.p, d - .7), m = along(L.p, d), c = along(L.p, d + .7); out.x = (a[0] + m[0] * 2 + c[0]) / 4; out.z = (a[1] + m[1] * 2 + c[1]) / 4; out.y = 0; out.walk = d < L.L ? Math.min(1, d * 2, (L.L - d) * 2 + .15) : 0; out.rest = d < L.L ? 0 : t - L.t0 - L.L / o.pace; if (Math.hypot(c[0] - a[0], c[1] - a[1]) > .3) out.yaw = Math.atan2(c[0] - a[0], c[1] - a[1]); else out.yaw ??= 0; return out;
+  const t = (((now + o.at) % o.T) + o.T) % o.T; let L = o.legs[0]; for (const l of o.legs) if (t >= l.t0) L = l; const d = eased(t - L.t0, L.L / o.pace, L.L, .6), a = along(L.p, d - .7), m = along(L.p, d), c = along(L.p, d + .7); out.x = (a[0] + m[0] * 2 + c[0]) / 4; out.z = (a[1] + m[1] * 2 + c[1]) / 4; out.y = 0; out.walk = d < L.L ? Math.min(1, d * 2, (L.L - d) * 2 + .15) : 0; out.rest = d < L.L ? 0 : t - L.t0 - L.L / o.pace; if (Math.hypot(c[0] - a[0], c[1] - a[1]) > .3) out.yaw = Math.atan2(c[0] - a[0], c[1] - a[1]); else out.yaw ??= 0; return out;
 }
 // Every spot an animal can get to from here, walking and (if drops) hopping down: Map of 'gx,s,gz' to { gx, s, gz, d, up }. s: storey its feet are on.
 export function reachable(city, gx, s, gz, most = 900, drops = 0) {

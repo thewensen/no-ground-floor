@@ -37,6 +37,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `folk.js`, `looks.js` | Drawing the residents from real human shapes, and choosing how each one looks |
 | `herd.js`, `wild.js` | Which animals live where, and what each does when you meet, ride or become it |
 | `game/native.js`, `growths.js` | What a region does to whoever lives there: coats, clothes, what settles on them, and what grows on shells, antlers and collars |
+| `gait.js`, `paws.js` | How people walk, turn, stand and gesture, and how cats, dogs and deer place their feet at a walk, trot or gallop |
 | `zoo.js` | Drawing the animals: joints, fur, wet skin, shell and jelly |
 | `hours.js`, `sky.js` | The clock and the weather of a place, and what they do to the light |
 | `street.js` | Neighbours at their windows, and the street that sings along |
@@ -55,6 +56,8 @@ In a real page, with [Playwright](https://playwright.dev) installed: `node test/
 `node test/kin.mjs out.jpg 0-5` (or `m0-5` for made-up regions) photographs residents and animals standing in their own region.
 
 `node test/living.mjs phone|desk|wide` checks the hours, the weather, the windows, night deer and the singing street. `node test/cost.mjs` compares frame times in each weather.
+
+`node test/gait.test.js` checks that feet stay where they are put and nothing jerks; `node test/motion.mjs out walk` films someone moving (also `stop`, `turn`, `wave`, `quad:deer:9`).
 
 `node test/wild.mjs phone|desk|wide` meets every kind of animal, does what you can do with it, and becomes each one.
 
