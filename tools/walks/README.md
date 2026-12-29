@@ -1,0 +1,1 @@
+The recordings: https://github.com/una-dinosauria/cmu-mocap, data/007/07_03.bvh, data/016/16_15.bvh, data/039/39_12.bvh and data/012/12_01.bvh, put beside these scripts. Then: python3 export.py ../../game/walks.js

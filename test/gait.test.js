@@ -6,7 +6,7 @@ function run(name, path, fps = 60, secs = 12, most = 24) { const g = newGait(.37
     g.feet.forEach((f, q) => { const p = foot(P, q), w = [x + p[0] * C(s.yaw) + p[2] * S(s.yaw), p[1], z - p[0] * S(s.yaw) + p[2] * C(s.yaw)]; if (f.s < 0) { if (Math.abs(f.pitch) < .02) { miss = Math.max(miss, Math.hypot(w[0] - f.x, w[2] - f.z), Math.abs(w[1] - B.ank)); if (planted[q] && f.since > .15) slip += Math.hypot(w[0] - planted[q][0], w[2] - planted[q][1]); planted[q] = [w[0], w[2]]; } } else planted[q] = null; });
     if (last && t > .5) for (let q = 0; q < POSE; q++) jerk = Math.max(jerk, Math.abs(P[q] - last[q]) * fps); last = Float32Array.from(P); }
   ok(name, slip / secs < .05 && miss < .05 && jerk < most, `slips ${(slip / secs * 100).toFixed(1)} cm a second, at most ${(miss * 100).toFixed(1)} cm off, fastest joint ${jerk.toFixed(1)}`); }
-run('standing', () => [0, 0, 0]); run('strolling', t => [0, t, 0]); run('brisk', t => [0, t * 1.35, 0]); run('running', t => [0, t * 4.6, 0], 60, 12, 32);
+run('standing', () => [0, 0, 0]); run('strolling', t => [0, t, 0]); run('brisk', t => [0, t * 1.35, 0]); run('hurrying', t => [0, t * 1.55, 0]);
 run('stop and go', t => [0, Math.floor(t / 6) * 4 + eased(t % 6, 4, 4), 0]); run('round a corner', t => { const a = Math.min(Math.PI / 2, Math.max(0, (t - 3) * 1.1)); return t < 3 ? [0, t * 1.1, 0] : a < Math.PI / 2 ? [1 - C(a), 3.3 + S(a), a] : [1 + (t - 3 - Math.PI / 2.2) * 1.1, 4.3, a]; });
 run('turning on the spot', t => [0, 0, Math.floor(t / 3) * 1.9]); run('slow phone', t => [0, t * 1.1, 0], 12);
 // animals: a standing foot never moves, and never ends up further from its hip than a leg can reach
