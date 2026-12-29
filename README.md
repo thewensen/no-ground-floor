@@ -29,6 +29,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 | `regions.js`, `biomes.js`, `giants.js` | The ten regions near the start, the generator for all others, and their wonders |
 | `plans.js` | How each region is laid out: towers, halls, canyons, wells, hanging streets and more |
 | `deep.js` | What changes on the way down: night, hanging houses, lifts back up, odder people |
+| `shapes.js` | Which roofs slope and how, dormers, corner towers, bays and blank walls. Drawing and walking both ask here |
 | `mesh.js`, `trim.js`, `worker.js` | Turns a block into triangles with baked light, in the background |
 | `render.js`, `tune.js` | Drawing, and picture quality that follows the device |
 | `body.js`, `main.js` | Movement, controls, menu, saving |
@@ -45,7 +46,7 @@ Everything is worked out from whole-number block coordinates and one seed, so ev
 Region kinds from 10 up are numbered as they are met, so the numbers differ between devices. Ids and addresses use the region's key (`a,b,c`) instead.
 
 ## Tests
-Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `people.test.js 200`, `song.test.js 100`, `biomes.test.js 400`, `float.test.js 30 3` (looks for parts that hang in the air with nothing holding them).
+Rules, no browser needed: `node test/rules.test.js 500`, `walk.test.js 4`, `people.test.js 200`, `song.test.js 100`, `biomes.test.js 400`, `roofs.test.js` (landing on and walking over sloping roofs), `float.test.js 30 3` (looks for parts that hang in the air with nothing holding them).
 
 In a real page, with [Playwright](https://playwright.dev) installed: `node test/play.mjs phone|desk|wide`, and the same for `be.mjs`, `birds.mjs`, `far.mjs`, `songplay.mjs` and `discover.mjs`. Screenshots go to the folder in `SHOTS`.
 

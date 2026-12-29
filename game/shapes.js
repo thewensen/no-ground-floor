@@ -1,0 +1,28 @@
+// The shapes that make a stack of rooms look like houses: which roofs slope and how, and which walls have a bay or no window.
+// No drawing in this file: the mesh, your feet and the neighbours at the windows all ask here, so they always agree.
+import { N, CELL, UP, hash, details } from './city.js'; import { REGIONS } from './regions.js';
+const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], SLOPE = [.78, .62, .85, 0, .74, 1.02, .8, 0, .5, 0], WALLS = [0, 2, 3, 16];
+export const ROOFS = [[158, 84, 62], [128, 138, 150], [104, 84, 82], null, [74, 66, 86], [92, 102, 124], [112, 72, 54], null, [128, 84, 62], null];
+// How steep the roofs of a kind of region are, 0 for flat ones.
+export function slope(k) { const Q = REGIONS[k]; if (!Q.made) return SLOPE[k] || 0; if (Q.slope === undefined) Q.slope = WALLS.includes(Q.skin) && hash(Q.made, 3, 7, 610) < .8 ? .55 + hash(Q.made, 5, 1, 611) * .5 : 0; return Q.slope; }
+// Which columns of a block may have a sloping roof. busy: columns where a ladder, a find or anything else needs a flat one.
+export function pitch(b, busy) { const out = new Uint8Array(64); for (let i = 0; i < 64; i++) { const h = b.h[i]; if (!h || h >= UP - 1 || busy.has(i) || b.wonder || !slope(b.kind[i])) continue; if (hash(Math.floor(b.lot[i] * 1e6), b.Y, 2, 612) < .97) out[i] = 1; } return out; }
+const at = (gx, gz, g) => [Math.floor(gx / N), Math.floor((g - 1) / UP), Math.floor(gz / N)];
+// The slope of the roof on a column whose top is at storey g, or 0 if it is flat, or if the column does not end there.
+export function roofed(city, gx, g, gz) { const [X, Y, Z] = at(gx, gz, g), b = city.block(X, Y, Z), i = (gz - Z * N) * N + gx - X * N; if (b.h[i] !== g - Y * UP) return 0; if (!b.pitch) details(city, X, Y, Z); return b.pitch[i] ? slope(b.kind[i]) : 0; }
+// Where a roof comes down: bits 0-3 for the four sides, 4-7 for corners where it turns inwards.
+export function eaves(city, gx, g, gz) { const [X, Y, Z] = at(gx, gz, g), b = city.block(X, Y, Z), i = (gz - Z * N) * N + gx - X * N; b.eaves ||= new Int16Array(64).fill(-1); if (b.eaves[i] >= 0) return b.eaves[i]; const s = roofed(city, gx, g, gz), same = (a, c) => roofed(city, gx + a, g, gz + c) === s, falls = (a, c) => !city.solid(gx + a, g, gz + c) && !same(a, c); let m = 0;
+  DIR.forEach(([a, c], q) => { if (falls(a, c)) m |= 1 << q; }); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, c], q) => { if (falls(a, c) && (same(a, 0) && !city.solid(gx + a, g, gz) || same(0, c) && !city.solid(gx, g, gz + c))) m |= 16 << q; }); return (b.eaves[i] = m); }
+// How far above the flat top a sloping roof is, u and v metres into its column.
+export function rise(city, gx, g, gz, u, v) { const s = roofed(city, gx, g, gz); if (!s) return 0; const m = eaves(city, gx, g, gz); let d = CELL; if (m & 1) d = Math.min(d, 4 - u); if (m & 2) d = Math.min(d, u); if (m & 4) d = Math.min(d, 4 - v); if (m & 8) d = Math.min(d, v); if (m & 16) d = Math.min(d, Math.max(4 - u, 4 - v)); if (m & 32) d = Math.min(d, Math.max(4 - u, v)); if (m & 64) d = Math.min(d, Math.max(u, 4 - v)); if (m & 128) d = Math.min(d, Math.max(u, v)); return d * s; }
+// What a stretch of wall is: 'blank', 'bay' or ''. open: nothing under it to stand on, near: a ladder leans on it, mat: 0 plaster, 3 brick, two: a pair of windows
+export function wallPlan(gx, gy, gz, dx, dz, { open, near, mat, two, bays }) { if (near) return 'blank'; const r = hash(gx * 4 + (dx + 1) * 2 + dz, gy, gz, 613); return open && bays && !two && mat === 0 && r < .3 ? 'bay' : open && r > .9 ? 'blank' : ''; }
+// The dormers and corner towers of a block's roofs, and boxes for your feet and shoulders. Worked out when first asked for.
+const styled = new Set([0, 2, 3]), SKINS = [0, 2, 3, 2];
+export function extras(city, X, Y, Z) { const b = city.block(X, Y, Z); if (b.extras) return b.extras; const D = details(city, X, Y, Z), dormer = new Map(), tower = new Map(), boxes = []; b.extras = { dormer, tower, boxes }; if (!b.pitch) return b.extras;
+  for (let i = 0; i < 64; i++) { const k = b.kind[i], s = b.pitch[i] ? slope(k) : 0; if (!s) continue; const x = i % N, z = i >> 3, gx = X * N + x, g = Y * UP + b.h[i], gz = Z * N + z, px = x * 4, pz = z * 4, y0 = b.h[i] * 4, e = eaves(city, gx, g, gz), rr = n => hash(gx, g, gz, 620 + n), free = DIR.map(([a, c], q) => (e >> q & 1) && !city.solid(gx + a, g - 1, gz + c));
+    const busy = D.boxes.some(o => o.t === 'stack' && o.x0 >= px && o.x1 <= px + 4 && o.z0 >= pz && o.z1 <= pz + 4 && Math.abs(o.y0 - y0) < .1), q = [0, 1, 2, 3].find(q => free[q] && !(e >> (q ^ 1) & 1) && !(e & (q < 2 ? 12 : 3)) && !(e >> 4));
+    if (q !== undefined && !busy && rr(1) < .62 && s > .55) { dormer.set(i, q); const top = .5 * s + 1.45, d1 = Math.min(3.9, top / s), [a, c] = DIR[q], span = v => (v > 0 ? [4 - d1, 3.5] : v < 0 ? [.5, d1] : [1.2, 2.8]), [u0, u1] = span(a), [v0, v1] = span(c); boxes.push({ t: 'dormer', x0: px + u0, x1: px + u1, z0: pz + v0, z1: pz + v1, y0, y1: y0 + top + .3 }); }
+    for (const [u, v, m, r] of [[4, 4, 0, 2], [4, 0, 0, 3], [0, 4, 1, 2], [0, 0, 1, 3]]) { if (!free[m] || !free[r] || rr(3 + u + v / 2) > .34 || b.h[i] - b.lo[i] < 2 || !styled.has(REGIONS[k].made ? REGIONS[k].skin : k === 5 ? 0 : SKINS[k])) continue; const cx = px + (u ? 3.45 : .55), cz = pz + (v ? 3.45 : .55), a = DIR[m][0], c = DIR[r][1];
+      if ([[a, 0], [0, c], [a, c]].some(([p, q2]) => city.solid(gx + p, g - 2, gz + q2) || city.solid(gx + p, g - 1, gz + q2)) || D.lamps.some(l => Math.hypot(l.x - cx, l.z - cz) < 1.6 && l.y > y0 - 6)) continue; tower.set(i, { cx, cz, a, c }); boxes.push({ t: 'tower', x0: cx - 1, x1: cx + 1, z0: cz - 1, z1: cz + 1, y0: y0 - 3.7, y1: y0 + 2.2 }); break; } }
+  return b.extras; }

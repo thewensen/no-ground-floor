@@ -5,6 +5,7 @@
 //   deck  1 = there is a floor at the block's base, 0 = open shaft
 //   lo,h  the solid part of the column, from storey lo up to storey h (none when h is 0)
 // lo above 0 means you can walk under it. h of 6 is a pillar that carries on into the block above.
+import { pitch, slope } from './shapes.js';
 import { REGIONS, HALF, K, madeKind } from './regions.js'; import { massAt, planAt } from './plans.js'; import { FINDS, BY_KIND } from './finds.js'; import { hangings, hangBoxes, placeLift, lure, under } from './deep.js';
 export const N = 8, CELL = 4, UP = 6, SIZE = N * CELL, RISE = UP * CELL, SEED = 20261225;
 
@@ -196,6 +197,10 @@ export function details(city, X, Y, Z) {
   if (b.find) { const f = b.find, F = FINDS[f.i], side = f.turn % 2; if (F.tall) boxes.push({ t: 'find', x0: f.x - F.wide, x1: f.x + F.wide, z0: f.z - F.wide, z1: f.z + F.wide, y0: f.y, y1: f.y + .14 + F.tall });
     if (F.steps) for (let i = 0; i < 7; i++) { const a = -.95 + i * .27, s = f.turn < 2 ? 1 : -1, lo = Math.min(a * s, (a + .27) * s), hi = Math.max(a * s, (a + .27) * s); boxes.push({ t: 'find', x0: f.x + (side ? lo : -.5), x1: f.x + (side ? hi : .5), z0: f.z + (side ? -.5 : lo), z1: f.z + (side ? .5 : hi), y0: f.y, y1: f.y + .36 + i * .22 }); } }
   if (b.wonder) boxes.push({ t: 'wonder', k: b.wonder.kind, x0: 13, x1: 19, z0: 13, z1: 19, y0: 0, y1: 16, r: b.wonder.tint });
+  // sloping roofs: only where nothing needs a flat one, with a chimney here and there instead of railings
+  { const cell = o => Math.min(7, Math.max(0, Math.floor((o.z0 + o.z1) / 8))) * N + Math.min(7, Math.max(0, Math.floor((o.x0 + o.x1) / 8))), top = o => b.h[cell(o)] && Math.abs(o.y0 - b.h[cell(o)] * CELL) < .3, busy = new Set(taken); for (const o of boxes) if (o.t !== 'rail' && o.t !== 'stack' && top(o)) busy.add(cell(o)); for (const p of plants) { const i = Math.floor(p.z / 4) * N + Math.floor(p.x / 4); if (p.y > 0) busy.add(i); } for (let i = 0; i < 64; i++) if (stairCell(i % N, i >> 3) >= 0) busy.add(i);
+    b.pitch = pitch(b, busy); for (let n = boxes.length - 1; n >= 0; n--) { const o = boxes[n], i = cell(o); if (!b.pitch[i] || !top(o)) continue; if (o.t === 'rail') boxes.splice(n, 1); else if (o.t === 'stack') { o.y1 += 1.7; o.high = true; } }
+    for (let i = 0; i < 64; i++) if (b.pitch[i] && slope(b.kind[i]) && b.kind[i] !== K.stacks && r(i % N, i >> 3, 614) < .2) { const px = (i % N) * 4 + 1.1 + r(i % N, i >> 3, 615) * 1.8, pz = (i >> 3) * 4 + 1.1 + r(i % N, i >> 3, 616) * 1.8, y = b.h[i] * 4; boxes.push({ t: 'stack', high: true, k: b.kind[i], x0: px - .36, x1: px + .36, z0: pz - .3, z1: pz + .3, y0: y, y1: y + 2.6 + r(i % N, i >> 3, 617) * .9, r: r(i % N, i >> 3, 618) }); } }
   // A house built over a street needs something to stand on: its neighbours, or else posts down to the pavement.
   for (let i = 0; i < 64; i++) { if (!b.lo[i]) continue; const x = i % N, z = i >> 3, s0 = b.lo[i]; if (held(city, gx0 + x, gz0 + z, Y)) continue;
     for (const [a, e] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { if (city.solid(gx0 + x + a, gy0 + s0, gz0 + z) || city.solid(gx0 + x, gy0 + s0, gz0 + z + e)) continue; const px = x * 4 + 2 + a * 1.78, pz = z * 4 + 2 + e * 1.78; boxes.push({ t: 'post', k: b.kind[i], x0: px - .14, x1: px + .14, z0: pz - .14, z1: pz + .14, y0: 0, y1: s0 * 4, r: b.lot[i] }); } }
